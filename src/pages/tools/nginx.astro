@@ -1,0 +1,23 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import GeneratorShell from '@/components/tools/GeneratorShell.astro';
+const template = `server {
+    listen 80;
+    server_name {{domain}};
+
+    client_max_body_size {{bodySize}};
+
+    location / {
+        proxy_pass http://{{upstream}}:{{port}};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+{{websocket}}    }
+}
+`;
+---
+<BaseLayout title="Nginx Config Builder" description="Tạo Nginx reverse proxy config theo domain và port của ứng dụng."><section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/tools/">Công cụ</a><span>/</span><span>Nginx</span></div><span class="eyebrow">Tool 01 / Nginx</span><h1>Nginx Config Builder.</h1><p>Tạo server block reverse proxy. HTTPS sẽ được thêm sau khi bạn cấp chứng chỉ, thường bằng Certbot.</p></section><GeneratorShell title="Thông tin server" description="Nhập domain và upstream. Cổng host có thể bind localhost để không mở trực tiếp ra Internet." defaultCode="# Nhập domain để sinh cấu hình." note="Đặt cấu hình vào sites-available, enable site, chạy nginx -t rồi mới reload. Cổng upstream nên chỉ mở trên localhost nếu Nginx cùng VPS." template={template} filename="server.conf">
+  <div slot="fields"><label class="field"><span>Mode</span><select data-field="mode"><option value="proxy">Reverse proxy</option><option value="static">Static site</option></select></label><label class="field"><span>Domain</span><input data-field="domain" value="app.example.com" autocomplete="url" /><small>Ví dụ: app.example.com</small></label><label class="field"><span>Upstream host</span><input data-field="upstream" value="127.0.0.1" /><small>Host mà Nginx kết nối đến.</small></label><label class="field"><span>Upstream port</span><input data-field="port" value="3000" inputmode="numeric" /></label><label class="field"><span>Max request body</span><input data-field="bodySize" value="5m" /><small>Điều chỉnh theo upload/API payload của app.</small></label><label class="field"><span>Web root (dùng cho static site)</span><input data-field="root" value="/var/www/app/dist" /></label><label class="field-check"><input data-field="websocket" type="checkbox" /> App dùng WebSocket</label></div>
+</GeneratorShell><script>import '@/components/tools/nginx-client.ts';</script></BaseLayout>

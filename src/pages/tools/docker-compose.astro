@@ -1,0 +1,47 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+const defaultText = `services:
+  app:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:80"
+    volumes:
+      - ./data:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+`;
+---
+<BaseLayout title="Docker Compose Builder" description="Sinh Docker Compose file với port localhost, volume và restart policy."><section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/tools/">Công cụ</a><span>/</span><span>Docker Compose</span></div><span class="eyebrow">Tool 02 / Docker</span><h1>Compose Builder.</h1><p>Tạo starter Compose file. Kiểm tra image, mount path và health check phù hợp với ứng dụng thật.</p></section><div class="tool-shell container" data-compose>
+<section class="tool-form"><span class="eyebrow">Input</span><h2>Thông tin container</h2><label class="field"><span>Service name</span><input data-name value="app" /></label><label class="field"><span>Docker image</span><input data-image value="nginx:alpine" /></label><label class="field"><span>Host port</span><input data-host-port value="18080" inputmode="numeric" /></label><label class="field"><span>Container port</span><input data-container-port value="80" inputmode="numeric" /></label><label class="field"><span>Host volume path</span><input data-volume value="./data" /></label><label class="field"><span>Container volume path</span><input data-mount value="/usr/share/nginx/html" /></label><label class="field-check"><input type="checkbox" data-readonly checked /> Mount read-only</label><label class="field-check"><input type="checkbox" data-health /> Add generic health check</label><p class="validation-message" data-error role="status"></p><div class="form-actions"><button class="button button-secondary" data-reset type="button">Reset</button></div><div class="tool-note"><strong>Network:</strong> host port bind vào `127.0.0.1`, nên chỉ reverse proxy trên cùng VPS mới truy cập được. Nếu Nginx ở container khác, dùng chung Docker network và service name.</div></section>
+<section class="output-panel"><span class="eyebrow">Preview</span><h2>docker-compose.yml</h2><div class="output-code"><code data-output>{defaultText}</code></div><div class="output-actions"><button class="button button-primary" data-copy type="button">Copy</button><button class="button button-secondary" data-download type="button">Tải YAML</button></div><p class="validation-message" data-feedback aria-live="polite"></p></section></div>
+<script>
+  const root = document.querySelector<HTMLElement>('[data-compose]');
+  const get = (selector: string) => root?.querySelector<HTMLInputElement>(selector);
+  const output = root?.querySelector<HTMLElement>('[data-output]');
+  const error = root?.querySelector<HTMLElement>('[data-error]');
+  const feedback = root?.querySelector<HTMLElement>('[data-feedback]');
+  const safe = (v: string) => v.length > 0 && !/[\r\n\0]/.test(v) && !v.includes('${');
+  const validImage = (v: string) => /^[A-Za-z0-9]/.test(v) && [...v].every((char) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/:@-'.includes(char));
+  const validHostVolume = (v: string) => (v.startsWith('./') || v.startsWith('/')) && !v.split('/').includes('..') && [...v].every((char) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/-'.includes(char));
+  const validContainerPath = (v: string) => v.startsWith('/') && !v.split('/').includes('..') && [...v].every((char) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/-'.includes(char));
+  const render = () => {
+    const name=get('[data-name]')?.value.trim() ?? ''; const image=get('[data-image]')?.value.trim() ?? '';
+    const hp=get('[data-host-port]')?.value.trim() ?? ''; const cp=get('[data-container-port]')?.value.trim() ?? '';
+    const vol=get('[data-volume]')?.value.trim() ?? ''; const mount=get('[data-mount]')?.value.trim() ?? '';
+    const validPort=(v:string)=>/^\d+$/.test(v)&&Number(v)>0&&Number(v)<=65535;
+    let issue=''; if (![name,image,vol,mount].every(safe)) issue='Các trường không được để trống hoặc chứa ký tự xuống dòng.'; else if (!/^[a-z0-9][a-z0-9_-]*$/.test(name)) issue='Service name chỉ dùng chữ thường, số, gạch ngang hoặc gạch dưới.'; else if (!validPort(hp)||!validPort(cp)) issue='Port phải nằm trong khoảng 1–65535.'; else if (!validImage(image)) issue='Image chỉ dùng ký tự Docker image thông dụng.'; else if (!validHostVolume(vol)) issue='Host volume path cần là ./path hoặc absolute path, không chứa ..'; else if (!validContainerPath(mount)) issue='Container mount path phải là absolute path đơn giản.';
+    if(error) error.textContent=issue;
+    const readonly=get('[data-readonly]')?.checked ? ':ro' : '';
+    const health=get('[data-health]')?.checked ? `\n    healthcheck:\n      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${cp}/ || exit 1"]\n      interval: 30s\n      timeout: 5s\n      retries: 3` : '';
+    const text=`services:\n  ${name || 'app'}:\n    image: \"${image || 'nginx:alpine'}\"\n    restart: unless-stopped\n    ports:\n      - "127.0.0.1:${hp || '18080'}:${cp || '80'}"\n    volumes:\n      - \"${vol || './data'}:${mount || '/data'}${readonly}\"${health}\n`;
+    if(output) output.textContent=issue?'# Sửa input để xem YAML.':text;
+  };
+  root?.querySelectorAll('input').forEach((input)=>input.addEventListener('input',render));
+  root?.querySelector('[data-reset]')?.addEventListener('click',()=>{root.querySelectorAll<HTMLInputElement>('input').forEach((input)=>{if(input.type==='checkbox')input.checked=input.defaultChecked;else input.value=input.defaultValue});render()});
+  root?.querySelector('[data-copy]')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output?.textContent??'');if(feedback)feedback.textContent='Đã copy YAML.'}catch{if(feedback)feedback.textContent='Không copy được.'}});
+  root?.querySelector('[data-download]')?.addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([output?.textContent??''],{type:'text/yaml'}));a.download='docker-compose.yml';a.click();URL.revokeObjectURL(a.href)}); render();
+</script></BaseLayout>

@@ -1,0 +1,11 @@
+---
+const { title, description, template = '', filename = 'config.conf', defaultCode, note = 'Output chỉ là template. Hãy kiểm tra domain, port, path và quyền trước khi áp dụng.' } = Astro.props;
+---
+<div class="tool-shell container" data-generator data-template={template} data-filename={filename}>
+  <section class="tool-form"><span class="eyebrow">Input</span><h2>{title}</h2><p>{description}</p><slot name="fields" />
+    <p class="validation-message" data-error role="status"></p>
+    <div class="form-actions"><button class="button button-primary" type="button" data-reset>Khôi phục mặc định</button></div>
+    <div class="tool-note"><strong>Trước khi chạy:</strong> {note}</div>
+  </section>
+  <section class="output-panel"><span class="eyebrow">Preview</span><h2>Output được tạo trên trình duyệt</h2><p>Không có dữ liệu nào được gửi về server.</p><div class="output-code" tabindex="0"><code data-output>{defaultCode}</code></div><div class="output-actions"><button class="button button-primary" type="button" data-copy>Copy cấu hình</button><button class="button button-secondary" type="button" data-download>Tải file</button></div><p class="validation-message" data-feedback aria-live="polite"></p></section>
+</div>
