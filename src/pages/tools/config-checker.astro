@@ -1,0 +1,23 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ToolRequirements from '@/components/tools/ToolRequirements.astro';
+const requirements = [
+  { name: 'Nginx binary', verify: 'nginx -v', install: 'sudo apt update && sudo apt install -y nginx', note: 'Chỉ dùng nếu target là Nginx.' },
+  { name: 'Apache binary', verify: 'apachectl -v', install: 'sudo apt update && sudo apt install -y apache2', note: 'Chỉ dùng nếu target là Apache.' },
+  { name: 'curl', verify: 'curl --version', install: 'sudo apt update && sudo apt install -y curl' },
+  { name: 'less', verify: 'less --version', install: 'sudo apt update && sudo apt install -y less', note: 'Cần để đọc output dài của nginx -T.' },
+  { name: 'DNS lookup', verify: 'getent hosts app.example.com', note: 'Không cần cài thêm package trên Ubuntu/Debian thông thường.' },
+  { name: 'HTTP route', verify: 'curl -I http://app.example.com', note: 'Xác nhận request tới đúng server; tránh kết luận từ DNS cache cũ.' },
+];
+---
+<BaseLayout title="Web Server Config Checker" description="Sinh checklist kiểm tra Nginx hoặc Apache trước và sau khi reload.">
+  <section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/tools/">Công cụ</a><span>/</span><span>Config checker</span></div><span class="eyebrow">Tool 08 / Verify</span><h1>Config Checker.</h1><p>Không tự chạy lệnh; chỉ tạo checklist configtest, server map và HTTP verification.</p></section>
+  <div class="tool-shell container" data-checker><section class="tool-form"><span class="eyebrow">Input</span><h2>Verification target</h2><label class="field"><span>Web server</span><select data-field="server"><option value="nginx">Nginx</option><option value="apache">Apache</option></select></label><label class="field"><span>Domain</span><input data-field="domain" value="app.example.com" /></label><label class="field"><span>URL override (optional)</span><input data-field="url" value="" placeholder="https://app.example.com" /></label><p class="validation-message" data-error role="status"></p><div class="tool-note"><strong>Order:</strong> configtest trước, reload sau; nếu HTTP status hoặc robots.txt sai thì xem log trước khi rollback.</div></section><section class="output-panel"><span class="eyebrow">Preview</span><h2>Verification commands</h2><div class="output-code"><code data-output></code></div><div class="output-actions"><button class="button button-primary" data-copy type="button">Copy lệnh</button></div><p class="validation-message" data-feedback aria-live="polite"></p></section></div>
+  <script>
+    import { generateConfigCheck, isValidDomain, isSafeToken } from '@/lib/tool-generators.mjs';
+    const root = document.querySelector<HTMLElement>('[data-checker]'); const get = (name: string) => root?.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${name}"]`); const value = (name: string) => get(name)?.value.trim() ?? ''; const out = root?.querySelector<HTMLElement>('[data-output]'); const error = root?.querySelector<HTMLElement>('[data-error]'); const feedback = root?.querySelector<HTMLElement>('[data-feedback]');
+    const render = () => { const domain = value('domain'); const url = value('url'); const issue = !isValidDomain(domain) ? 'Domain không hợp lệ.' : !isSafeToken(url) || (url && !/^https?:\/\//.test(url)) ? 'URL override phải bắt đầu bằng http:// hoặc https:// và không chứa newline.' : ''; if (error) error.textContent = issue; if (out) out.textContent = issue ? '# Sửa input để sinh checklist.' : generateConfigCheck({ server: value('server'), domain, url }); };
+    root?.querySelectorAll('input,select').forEach((element) => element.addEventListener('input', render)); root?.querySelector('[data-copy]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(out?.textContent ?? ''); if (feedback) feedback.textContent = 'Đã copy lệnh.'; } catch { if (feedback) feedback.textContent = 'Không copy được.'; } }); render();
+  </script>
+  <ToolRequirements items={requirements} />
+</BaseLayout>

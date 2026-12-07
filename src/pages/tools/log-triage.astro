@@ -1,0 +1,20 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ToolRequirements from '@/components/tools/ToolRequirements.astro';
+const requirements = [
+  { name: 'systemd journal', verify: 'journalctl --version', install: 'sudo apt update && sudo apt install -y systemd' },
+  { name: 'Service status', verify: 'systemctl status nginx --no-pager', note: 'Đổi service theo target thật; cần sudo để xem đầy đủ log của service.' },
+  { name: 'File log', verify: 'sudo test -r /var/log/nginx/error.log', note: 'Apache và container có path log khác; kiểm tra path trước khi grep.' },
+];
+---
+<BaseLayout title="Log Triage Command Builder" description="Sinh lệnh xem journal và error log cho Nginx, Apache hoặc systemd service.">
+  <section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/tools/">Công cụ</a><span>/</span><span>Log triage</span></div><span class="eyebrow">Tool 09 / Troubleshooting</span><h1>Log Triage Builder.</h1><p>Bắt đầu từ journal, error log và service status; lọc pattern tuỳ chọn mà không gửi dữ liệu ra ngoài.</p></section>
+  <div class="tool-shell container" data-logs><section class="tool-form"><span class="eyebrow">Input</span><h2>Log scope</h2><label class="field"><span>Service</span><select data-field="service"><option value="nginx">nginx</option><option value="apache2">apache2</option><option value="php8.3-fpm">php8.3-fpm</option></select></label><label class="field"><span>Since</span><input data-field="since" value="30 minutes ago" /></label><label class="field"><span>Pattern (optional)</span><input data-field="pattern" value="" placeholder="upstream, timeout, denied" /></label><p class="validation-message" data-error role="status"></p><div class="tool-note"><strong>Tip:</strong> bắt đầu với khoảng thời gian ngắn, sau đó mở rộng khi cần. Nginx/Apache có file log riêng; PHP-FPM xem journal trước vì path file tùy distro. Không copy log secrets vào issue/chat.</div></section><section class="output-panel"><span class="eyebrow">Preview</span><h2>Triage commands</h2><div class="output-code"><code data-output></code></div><div class="output-actions"><button class="button button-primary" data-copy type="button">Copy lệnh</button></div><p class="validation-message" data-feedback aria-live="polite"></p></section></div>
+  <script>
+    import { generateLogTriage, isSafeToken } from '@/lib/tool-generators.mjs';
+    const root = document.querySelector<HTMLElement>('[data-logs]'); const get = (name: string) => root?.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${name}"]`); const value = (name: string) => get(name)?.value.trim() ?? ''; const out = root?.querySelector<HTMLElement>('[data-output]'); const error = root?.querySelector<HTMLElement>('[data-error]'); const feedback = root?.querySelector<HTMLElement>('[data-feedback]');
+    const render = () => { const issue = !value('since') || !isSafeToken(value('since') + value('pattern')) ? 'Since và pattern không được để trống hoặc chứa newline.' : ''; if (error) error.textContent = issue; if (out) out.textContent = issue ? '# Sửa input để sinh commands.' : generateLogTriage({ service: value('service'), since: value('since'), pattern: value('pattern') }); };
+    root?.querySelectorAll('input,select').forEach((element) => element.addEventListener('input', render)); root?.querySelector('[data-copy]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(out?.textContent ?? ''); if (feedback) feedback.textContent = 'Đã copy lệnh.'; } catch { if (feedback) feedback.textContent = 'Không copy được.'; } }); render();
+  </script>
+  <ToolRequirements items={requirements} />
+</BaseLayout>

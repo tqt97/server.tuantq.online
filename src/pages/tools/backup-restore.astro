@@ -1,0 +1,21 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ToolRequirements from '@/components/tools/ToolRequirements.astro';
+const requirements = [
+  { name: 'tar / gzip', verify: 'tar --version && gzip --version', install: 'sudo apt update && sudo apt install -y tar gzip' },
+  { name: 'less', verify: 'less --version', install: 'sudo apt update && sudo apt install -y less', note: 'Cần để xem danh sách archive trước restore.' },
+  { name: 'Disk space', verify: 'df -h /var/backups', note: 'Archive cần đủ dung lượng; kiểm tra filesystem và inode trước backup.' },
+  { name: 'Restore permissions', verify: 'id && test -w /var/www', note: 'Restore có thể cần sudo và có thể làm thay đổi owner/mode; luôn restore vào thư mục mới trước.' },
+];
+---
+<BaseLayout title="Backup / Restore Builder" description="Sinh lệnh tar kiểm tra, backup và restore cho thư mục trên VPS.">
+  <section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/tools/">Công cụ</a><span>/</span><span>Backup / restore</span></div><span class="eyebrow">Tool 10 / Recovery</span><h1>Backup / Restore Builder.</h1><p>Tạo lệnh archive có bước kiểm tra trước và sau. Không tự xoá hoặc ghi đè dữ liệu.</p></section>
+  <div class="tool-shell container" data-backup><section class="tool-form"><span class="eyebrow">Input</span><h2>Recovery plan</h2><label class="field"><span>Mode</span><select data-field="mode"><option value="backup">Backup</option><option value="restore">Restore</option></select></label><label class="field"><span>Source path (backup)</span><input data-field="source" value="/var/www/app" /></label><label class="field"><span>Archive path</span><input data-field="archive" value="/var/backups/app.tar.gz" /></label><label class="field"><span>Restore directory</span><input data-field="restoreDir" value="/var/www/app-restored" /></label><p class="validation-message" data-error role="status"></p><div class="tool-note"><strong>Destructive safety:</strong> restore vào thư mục mới trước; kiểm tra archive và diff rồi mới chuyển vào production.</div></section><section class="output-panel"><span class="eyebrow">Preview</span><h2>Backup commands</h2><div class="output-code"><code data-output></code></div><div class="output-actions"><button class="button button-primary" data-copy type="button">Copy lệnh</button></div><p class="validation-message" data-feedback aria-live="polite"></p></section></div>
+  <script>
+    import { generateBackup, isSafeToken } from '@/lib/tool-generators.mjs';
+    const root = document.querySelector<HTMLElement>('[data-backup]'); const get = (name: string) => root?.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field="${name}"]`); const value = (name: string) => get(name)?.value.trim() ?? ''; const out = root?.querySelector<HTMLElement>('[data-output]'); const error = root?.querySelector<HTMLElement>('[data-error]'); const feedback = root?.querySelector<HTMLElement>('[data-feedback]');
+    const render = () => { const source = value('source'); const archive = value('archive'); const restoreDir = value('restoreDir'); const inputs = source + archive + restoreDir; const issue = !archive.startsWith('/') || !source.startsWith('/') || !restoreDir.startsWith('/') ? 'Các path phải là absolute path.' : source === '/' || restoreDir === '/' ? 'Không cho phép dùng / làm source hoặc restore directory.' : inputs.includes('..') || !isSafeToken(inputs) ? 'Path không được chứa .. hoặc newline.' : ''; if (error) error.textContent = issue; if (out) out.textContent = issue ? '# Sửa path để sinh commands.' : generateBackup({ mode: value('mode'), source, archive, restoreDir }); };
+    root?.querySelectorAll('input,select').forEach((element) => element.addEventListener('input', render)); root?.querySelector('[data-copy]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(out?.textContent ?? ''); if (feedback) feedback.textContent = 'Đã copy lệnh.'; } catch { if (feedback) feedback.textContent = 'Không copy được.'; } }); render();
+  </script>
+  <ToolRequirements items={requirements} />
+</BaseLayout>

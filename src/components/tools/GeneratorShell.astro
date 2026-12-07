@@ -1,7 +1,7 @@
 ---
-const { title, description, template = '', filename = 'config.conf', defaultCode, note = 'Output chỉ là template. Hãy kiểm tra domain, port, path và quyền trước khi áp dụng.' } = Astro.props;
+const { title, description, filename = 'config.conf', defaultCode, note = 'Output chỉ là template. Hãy kiểm tra domain, port, path và quyền trước khi áp dụng.' } = Astro.props;
 ---
-<div class="tool-shell container" data-generator data-template={template} data-filename={filename}>
+<div class="tool-shell container" data-generator data-filename={filename}>
   <section class="tool-form"><span class="eyebrow">Input</span><h2>{title}</h2><p>{description}</p><slot name="fields" />
     <p class="validation-message" data-error role="status"></p>
     <div class="form-actions"><button class="button button-primary" type="button" data-reset>Khôi phục mặc định</button></div>

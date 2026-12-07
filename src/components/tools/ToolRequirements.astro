@@ -1,0 +1,46 @@
+---
+type Requirement = { name: string; verify?: string; install?: string; note?: string };
+const { items = [], note = 'Các lệnh cài đặt mẫu dành cho Ubuntu 24.04 / Debian 12. Chỉ chạy sau khi xác nhận distro, package source và quyền sudo trên máy đích.' } = Astro.props as { items?: Requirement[]; note?: string };
+---
+<section class="tool-requirements" aria-labelledby="tool-requirements-title">
+  <div class="tool-requirements-head">
+    <span class="eyebrow">Preflight</span>
+    <h2 id="tool-requirements-title">Trước khi áp dụng</h2>
+    <p>{note}</p>
+  </div>
+  <div class="requirements-list">
+    {items.map((item) => (
+      <article class="requirement-item">
+        <div class="requirement-copy">
+          <strong>{item.name}</strong>
+          {item.note && <p>{item.note}</p>}
+        </div>
+        <div class="requirement-command">
+          {item.verify && <span>Kiểm tra</span>}
+          {item.verify && <div class="requirement-code"><code>{item.verify}</code><button type="button" class="copy-inline" data-copy-requirement={item.verify} aria-label={`Copy lệnh kiểm tra ${item.name}`}>Copy</button></div>}
+          {item.install && (
+            <details>
+              <summary>Nếu chưa có</summary>
+              <div class="requirement-code"><code>{item.install}</code><button type="button" class="copy-inline" data-copy-requirement={item.install} aria-label={`Copy lệnh cài ${item.name}`}>Copy</button></div>
+            </details>
+          )}
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-requirement]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const value = button.dataset.copyRequirement ?? '';
+      try {
+        await navigator.clipboard.writeText(value);
+        const original = button.textContent;
+        button.textContent = 'Đã copy';
+        window.setTimeout(() => { button.textContent = original; }, 1400);
+      } catch {
+        button.textContent = 'Copy thủ công';
+      }
+    });
+  });
+</script>

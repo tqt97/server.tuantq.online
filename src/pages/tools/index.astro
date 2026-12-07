@@ -1,11 +1,16 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 const tools = [
-  ['01','Nginx Config Builder','Sinh reverse proxy, static site và WebSocket config.','/tools/nginx/'],
-  ['02','Docker Compose Builder','Tạo Compose file với port, volume và health check.','/tools/docker-compose/'],
-  ['03','Apache VirtualHost Builder','Sinh VirtualHost cho static site hoặc reverse proxy.','/tools/apache/'],
-  ['04','Find / Regex Tracer','Tạo command tìm file và nội dung theo regex.','/tools/command-tracer/'],
-  ['05','SSL / Certbot Helper','Sinh lệnh Certbot và checklist kiểm tra domain.','/tools/ssl/'],
+  ['Nginx Config Builder','Sinh reverse proxy, static site và WebSocket config.','/tools/nginx/'],
+  ['Docker Compose Builder','Tạo Compose file với port, volume và health check.','/tools/docker-compose/'],
+  ['Apache VirtualHost Builder','Sinh VirtualHost cho static site hoặc reverse proxy.','/tools/apache/'],
+  ['Find / Regex Tracer','Tạo command tìm file và nội dung theo regex.','/tools/command-tracer/'],
+  ['SSL / Certbot Helper','Sinh lệnh Certbot và checklist kiểm tra domain.','/tools/ssl/'],
+  ['Systemd Service Builder','Tạo unit file và lệnh enable/status cho Linux service.','/tools/systemd/'],
+  ['UFW Rule Planner','Lập allow-list firewall có cảnh báo lockout SSH.','/tools/ufw/'],
+  ['Config Checker','Checklist nginx/apache configtest và HTTP verify.','/tools/config-checker/'],
+  ['Log Triage Builder','Sinh lệnh journal, error log và service status.','/tools/log-triage/'],
+  ['Backup / Restore Builder','Tạo lệnh tar có bước kiểm tra archive và restore an toàn.','/tools/backup-restore/'],
 ];
 ---
-<BaseLayout title="Công cụ" description="Các công cụ chạy trên trình duyệt để sinh cấu hình và lệnh cho Linux/VPS."><section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Công cụ</span></div><span class="eyebrow">Local-only generators</span><h1>Điền thông tin.<br />Lấy config sẵn.</h1><p>Form xử lý ngay trong trình duyệt. Không gửi giá trị lên server, không tự chạy lệnh. Hãy đọc lại output trước khi dùng.</p></section><section class="container tool-grid" style="padding-bottom:4rem">{tools.map(([number,title,description,href]) => <a class="tool-card" href={href}><span class="tool-number">TOOL_{number}</span><h3>{title}</h3><p>{description}</p><span class="tool-arrow">Mở công cụ →</span></a>)}</section></BaseLayout>
+<BaseLayout title="Công cụ" description="Các công cụ chạy trên trình duyệt để sinh cấu hình và lệnh cho Linux/VPS."><section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Công cụ</span></div><span class="eyebrow">Local-only generators</span><h1>Điền thông tin.<br />Lấy config sẵn.</h1><p>Form xử lý ngay trong trình duyệt. Không gửi giá trị lên server, không tự chạy lệnh. Hãy đọc lại output trước khi dùng.</p></section><section class="container tool-grid" style="padding-bottom:4rem">{tools.map(([title,description,href]) => <a class="tool-card" href={href}><div class="tool-card-head"><span class="tool-type">LOCAL TOOL</span><span class="tool-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h8" /><circle cx="15" cy="15" r="2" /></svg></span></div><h3>{title}</h3><p>{description}</p><div class="tool-card-footer"><span class="tool-state"><i></i> READY</span><span class="tool-arrow">Mở công cụ <span aria-hidden="true">→</span></span></div></a>)}</section></BaseLayout>

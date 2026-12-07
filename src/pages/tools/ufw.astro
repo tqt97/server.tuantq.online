@@ -1,0 +1,20 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ToolRequirements from '@/components/tools/ToolRequirements.astro';
+const requirements = [
+  { name: 'UFW', verify: 'sudo ufw version', install: 'sudo apt update && sudo apt install -y ufw' },
+  { name: 'SSH listener', verify: 'sudo ss -ltnp | grep sshd', note: 'Xác nhận đúng port đang listen; dùng port đó trong form trước khi bật deny incoming.' },
+  { name: 'Out-of-band access', note: 'Không có command local. Xác nhận console/provider recovery access trước thay đổi firewall để có đường thoát khi lockout.' },
+];
+---
+<BaseLayout title="UFW Rule Planner" description="Sinh checklist và lệnh UFW cho SSH, HTTP, HTTPS và port tuỳ chọn.">
+  <section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/tools/">Công cụ</a><span>/</span><span>UFW</span></div><span class="eyebrow">Tool 07 / Firewall</span><h1>UFW Rule Planner.</h1><p>Lập rule firewall theo allow-list. Output luôn nhắc kiểm tra SSH trước khi bật deny incoming.</p></section>
+  <div class="tool-shell container" data-ufw><section class="tool-form"><span class="eyebrow">Input</span><h2>Allow-list</h2><label class="field"><span>SSH port</span><input data-field="sshPort" value="22" inputmode="numeric" /></label><label class="field-check"><input data-field="allowHttp" type="checkbox" checked /> Allow HTTP :80</label><label class="field-check"><input data-field="allowHttps" type="checkbox" checked /> Allow HTTPS :443</label><label class="field"><span>Custom TCP ports (comma-separated)</span><input data-field="customPorts" value="" placeholder="8080, 8443" /></label><p class="validation-message" data-error role="status"></p><div class="tool-note"><strong>Lockout warning:</strong> giữ phiên SSH hiện tại, mở đúng SSH port và kiểm tra từ phiên thứ hai trước khi bật firewall.</div></section><section class="output-panel"><span class="eyebrow">Preview</span><h2>UFW commands</h2><div class="output-code"><code data-output></code></div><div class="output-actions"><button class="button button-primary" data-copy type="button">Copy lệnh</button></div><p class="validation-message" data-feedback aria-live="polite"></p></section></div>
+  <script>
+    import { generateUfw, isValidPort } from '@/lib/tool-generators.mjs';
+    const root = document.querySelector<HTMLElement>('[data-ufw]'); const get = (name: string) => root?.querySelector<HTMLInputElement>(`[data-field="${name}"]`); const value = (name: string) => get(name)?.value.trim() ?? ''; const checked = (name: string) => get(name)?.checked ?? false; const out = root?.querySelector<HTMLElement>('[data-output]'); const error = root?.querySelector<HTMLElement>('[data-error]'); const feedback = root?.querySelector<HTMLElement>('[data-feedback]');
+    const render = () => { const custom = value('customPorts').split(',').map((item) => item.trim()).filter(Boolean); const issue = !isValidPort(value('sshPort')) ? 'SSH port không hợp lệ.' : custom.some((port) => !isValidPort(port)) ? 'Custom port phải nằm trong khoảng 1–65535.' : ''; if (error) error.textContent = issue; if (out) out.textContent = issue ? '# Sửa input để sinh rules.' : generateUfw({ sshPort: value('sshPort'), allowHttp: checked('allowHttp'), allowHttps: checked('allowHttps'), customPorts: custom.join(',') }); };
+    root?.querySelectorAll('input').forEach((element) => element.addEventListener('input', render)); root?.querySelector('[data-copy]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(out?.textContent ?? ''); if (feedback) feedback.textContent = 'Đã copy lệnh.'; } catch { if (feedback) feedback.textContent = 'Không copy được.'; } }); render();
+  </script>
+  <ToolRequirements items={requirements} />
+</BaseLayout>
