@@ -18,7 +18,7 @@ Install a supported Node.js LTS version (Node 22.12+ at project baseline), Git a
 ```bash
 sudo mkdir -p /var/www/server-ops-handbook
 sudo chown "$USER":"$USER" /var/www/server-ops-handbook
-git clone https://github.com/tqt97/server-ops-handbook.git /var/www/server-ops-handbook
+git clone https://github.com/tqt97/server.tuantq.online.git /var/www/server-ops-handbook
 cd /var/www/server-ops-handbook
 npm ci
 npm run validate:content
