@@ -1,26 +1,237 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const categories = [
+  { key: 'all', label: 'Tất cả' },
+  { key: 'system', label: 'System' },
+  { key: 'network', label: 'Network' },
+  { key: 'files', label: 'Files' },
+  { key: 'services', label: 'Services' },
+  { key: 'docker', label: 'Docker' },
+  { key: 'web', label: 'Web' },
+  { key: 'security', label: 'Security' },
+  { key: 'packages', label: 'Packages' },
+  { key: 'performance', label: 'Performance' },
+  { key: 'tls', label: 'TLS' },
+  { key: 'backup', label: 'Backup' },
+  { key: 'logs', label: 'Logs' },
+  { key: 'processes', label: 'Processes' },
+  { key: 'storage', label: 'Storage' },
+  { key: 'database', label: 'Database' },
+  { key: 'git', label: 'Git / Deploy' },
+  { key: 'text', label: 'Text / File' },
+  { key: 'editors', label: 'Editors' },
+];
+
 const commands = [
-  ['Kiểm tra distro','cat /etc/os-release','Xem tên và phiên bản hệ điều hành.'],
-  ['Kiểm tra listening ports','sudo ss -lntup','Liệt kê TCP/UDP ports đang lắng nghe và process sở hữu.'],
-  ['Tìm file theo tên','find /var/www -type f -iname "*.log"','Tìm file log không phân biệt hoa thường trong một thư mục.'],
-  ['Tìm chuỗi trong file','rg -n --hidden "ERROR" /var/log/myapp','Tìm chuỗi và in số dòng; cần cài ripgrep (`rg`).'],
-  ['Theo dõi service','sudo journalctl -u nginx -f','Theo dõi log Nginx mới theo thời gian thực.'],
-  ['Dung lượng filesystem','df -hT','Xem dung lượng, filesystem type và mount point.'],
-  ['Dung lượng thư mục','sudo du -xhd1 /var 2>/dev/null | sort -h','Tìm thư mục lớn cấp một; cú pháp `du` có thể khác giữa GNU/BSD.'],
-  ['Container đang chạy','docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"','Hiển thị tên, trạng thái và ports container.'],
-  ['Kiểm tra DNS','dig +short example.com A','Tra cứu IPv4; thay domain của bạn.'],
-  ['Kiểm tra HTTP headers','curl -sSI https://example.com','Xem status và headers; không tải body.'],
+  { category: 'system', title: 'Kiểm tra distro', command: 'cat /etc/os-release', description: 'Xác nhận tên và phiên bản hệ điều hành trước khi cài package.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'Kiểm tra listening ports', command: 'sudo ss -lntup', description: 'Liệt kê TCP/UDP ports đang lắng nghe và process sở hữu.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Tìm file theo tên', command: 'find /var/www -type f -iname "*.log"', description: 'Tìm file log không phân biệt hoa thường trong một thư mục.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Tìm chuỗi trong file', command: 'rg -n --hidden "ERROR" /var/log/myapp', description: 'Tìm chuỗi và in số dòng; cần cài ripgrep (`rg`).', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'services', title: 'Theo dõi service', command: 'sudo journalctl -u nginx -f', description: 'Theo dõi log Nginx mới theo thời gian thực; dừng bằng Ctrl+C.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Dung lượng filesystem', command: 'df -hT', description: 'Xem dung lượng, filesystem type và mount point.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Dung lượng thư mục', command: 'sudo du -xhd1 /var 2>/dev/null | sort -h', description: 'Tìm thư mục lớn cấp một; cú pháp `du` có thể khác giữa GNU/BSD.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'docker', title: 'Container đang chạy', command: 'docker ps --format "table {{.Names}}\\t{{.Status}}\\t{{.Ports}}"', description: 'Hiển thị tên, trạng thái và ports container.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'security', title: 'Kiểm tra firewall', command: 'sudo ufw status verbose', description: 'Xem trạng thái UFW và các policy hiện tại; không thay đổi rule.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'Kiểm tra DNS', command: 'dig +short example.com A', description: 'Tra cứu IPv4; thay domain mẫu trước khi chạy.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'web', title: 'Kiểm tra HTTP headers', command: 'curl -sSI https://example.com', description: 'Xem status và headers; không tải response body.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'Thông tin kernel', command: 'uname -a', description: 'Xem kernel, architecture và thông tin build hiện tại.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'Hostname và OS', command: 'hostnamectl', description: 'Xem hostname, operating system và virtualization nếu systemd hỗ trợ.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'Uptime và load', command: 'uptime', description: 'Kiểm tra thời gian chạy và load average trong một dòng.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'Memory usage', command: 'free -h', description: 'Xem RAM, swap và phần memory đang khả dụng.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'User hiện tại', command: 'id', description: 'Xác nhận user, UID, GID và các group đang có hiệu lực.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'Địa chỉ IP', command: 'ip -br address', description: 'Liệt kê interface và địa chỉ IP theo dạng dễ đọc.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'Routing table', command: 'ip route', description: 'Kiểm tra default route và các network route hiện tại.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'DNS resolver', command: 'resolvectl status', description: 'Xem DNS resolver và nameserver đang được systemd-resolved sử dụng.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'HTTP status và remote IP', command: "curl -sS -o /dev/null -w '%{http_code} %{remote_ip}\\n' https://example.com", description: 'Kiểm tra status code và IP đích mà không tải response body.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Liệt kê web root', command: 'ls -lah /var/www', description: 'Xem file ẩn, owner, permission và dung lượng trong web root.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Log mới cập nhật', command: "find /var/log -type f -mtime -1 -print", description: 'Tìm các file log được cập nhật trong 24 giờ gần nhất.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Process giữ port', command: 'sudo lsof -nP -iTCP -sTCP:LISTEN', description: 'Map listening TCP port với process; cần cài `lsof`.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'services', title: 'Service status', command: 'sudo systemctl status nginx --no-pager', description: 'Xem trạng thái, PID và vài dòng log gần nhất; output có thể chứa dữ liệu nhạy cảm.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'services', title: 'Service failed', command: 'systemctl list-units --failed', description: 'Liệt kê các systemd unit đang ở trạng thái failed.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'services', title: 'Service enable state', command: 'systemctl is-enabled nginx', description: 'Kiểm tra service có được enable khi boot hay không.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'services', title: 'Đọc unit file', command: 'sudo systemctl cat nginx', description: 'Xem unit file và drop-in config mà systemd đang nạp.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'docker', title: 'Tất cả container', command: 'docker ps -a', description: 'Xem cả container đang chạy và đã dừng.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'docker', title: 'Docker images', command: 'docker images --digests', description: 'Xem image, tag, digest và thời gian tạo.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'docker', title: 'Container logs', command: 'docker logs --tail 100 app', description: 'Xem 100 dòng log cuối; thay `app` bằng container name thật. Output có thể chứa dữ liệu nhạy cảm.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'docker', title: 'Compose status', command: 'docker compose ps', description: 'Xem service, state, health và port của Compose project hiện tại.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'web', title: 'Nginx configtest', command: 'sudo nginx -t', description: 'Kiểm tra syntax trước reload; không thay đổi config.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'web', title: 'Apache configtest', command: 'sudo apachectl configtest', description: 'Kiểm tra syntax Apache trước reload.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'web', title: 'Headers và redirect', command: 'curl -sSIL https://example.com', description: 'Theo dõi headers và redirect chain của URL.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'tls', title: 'Thông tin certificate', command: "openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null | openssl x509 -noout -dates -issuer -subject", description: 'Xem hạn, issuer và subject; thay domain mẫu trước khi chạy.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'tls', title: 'Certbot certificates', command: 'sudo certbot certificates', description: 'Liệt kê certificate Certbot đang quản lý và ngày hết hạn.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'security', title: 'UFW rules', command: 'sudo ufw status numbered', description: 'Xem rule firewall theo số thứ tự; không thêm hoặc xóa rule.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'security', title: 'Login gần đây', command: 'last -n 10', description: 'Xem 10 phiên đăng nhập gần nhất trên máy.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'security', title: 'Fail2ban status', command: 'sudo fail2ban-client status', description: 'Kiểm tra jail đang hoạt động; cần cài Fail2ban.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'packages', title: 'Package policy', command: 'apt-cache policy nginx', description: 'Xem version đang cài, candidate version và repository.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'packages', title: 'Package có thể nâng cấp', command: 'apt list --upgradable', description: 'Liệt kê package có bản nâng cấp; chưa thực hiện upgrade.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'packages', title: 'Package liên quan server', command: "dpkg -l | grep -E '^ii  (nginx|apache2|docker)'", description: 'Kiểm tra nhanh các package server phổ biến trên Debian/Ubuntu.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'performance', title: 'Process dùng nhiều RAM', command: 'ps aux --sort=-%mem | head -n 11', description: 'Xem 10 process đang dùng nhiều memory nhất.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'performance', title: 'Process dùng nhiều CPU', command: 'ps aux --sort=-%cpu | head -n 11', description: 'Xem 10 process đang dùng nhiều CPU nhất.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'performance', title: 'Snapshot process', command: 'top -b -n 1 | head -n 20', description: 'Lấy snapshot process và load mà không mở interactive UI.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'performance', title: 'CPU và IO wait', command: 'vmstat 1 5', description: 'Theo dõi CPU, memory và IO wait trong 5 lần lấy mẫu.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'backup', title: 'Xem nội dung archive', command: 'tar -tzf /var/backups/app.tar.gz | head -n 50', description: 'Kiểm tra danh sách file trong archive trước khi restore.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'backup', title: 'Checksum archive', command: 'sha256sum /var/backups/app.tar.gz', description: 'Tạo checksum để đối chiếu tính toàn vẹn của backup.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'backup', title: 'Backup gần đây', command: 'find /var/backups -type f -mtime -7 -ls', description: 'Liệt kê backup file được tạo hoặc cập nhật trong 7 ngày qua.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'CPU information', command: 'lscpu', description: 'Xem số core, architecture, virtualization và CPU flags.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'Block devices', command: 'lsblk -f', description: 'Xem disk, partition, filesystem và mount point.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'Mounted filesystems', command: 'findmnt -D', description: 'Liệt kê filesystem đang mount kèm usage summary.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'System time', command: 'date -Is', description: 'Kiểm tra thời gian và timezone hiện tại ở dạng ISO-8601.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'Socket summary', command: 'ss -s', description: 'Tóm tắt số lượng socket TCP, UDP và orphan hiện tại.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'Reverse DNS', command: 'dig +short -x 8.8.8.8', description: 'Kiểm tra reverse DNS; thay IP mẫu trước khi chạy.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'Route tới host', command: 'ip route get 1.1.1.1', description: 'Xác định interface, source IP và gateway dùng để tới một IP đích.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'network', title: 'TCP connectivity', command: 'nc -vz example.com 443', description: 'Kiểm tra TCP connection tới port; cần cài `netcat-openbsd`.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'File metadata', command: 'stat /var/www/app/dist/index.html', description: 'Xem owner, permission, size và thời gian sửa file.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'File lớn nhất', command: 'find /var -xdev -type f -size +500M -printf "%s %p\\n" 2>/dev/null | sort -n | tail -n 20', description: 'Tìm file lớn hơn 500 MB trong một filesystem; có thể tốn thời gian.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Symlink trong web root', command: 'find /var/www -type l -ls', description: 'Kiểm tra symbolic link có thể trỏ ra ngoài web root.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'services', title: 'Service dependencies', command: 'systemctl list-dependencies nginx', description: 'Xem các unit dependency của Nginx.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'services', title: 'Service properties', command: 'systemctl show nginx --no-pager', description: 'Xem runtime properties như MainPID, ActiveState và ExecMainStatus; review output trước khi chia sẻ.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'services', title: 'Systemd timers', command: 'systemctl list-timers --all', description: 'Liệt kê timer, lần chạy trước và lần chạy tiếp theo.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'docker', title: 'Container resource snapshot', command: 'docker stats --no-stream', description: 'Xem CPU, memory, network và block I/O một lần.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'docker', title: 'Docker volumes', command: 'docker volume ls', description: 'Liệt kê named volume đang có trên Docker host.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'docker', title: 'Docker networks', command: 'docker network ls', description: 'Liệt kê network và driver đang được Docker quản lý.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'docker', title: 'Compose rendered config', command: 'docker compose config', description: 'Render và validate Compose config hiện tại; output có thể lộ giá trị env, không paste công khai.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'web', title: 'Nginx server map', command: 'sudo nginx -T 2>/dev/null | grep -E "server_name|listen"', description: 'Tóm tắt server_name và listen từ config đang nạp.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'web', title: 'Apache virtual hosts', command: 'sudo apachectl -S', description: 'Xem VirtualHost map và file config Apache đang dùng.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'web', title: 'Response time', command: "curl -sS -o /dev/null -w 'status=%{http_code} time=%{time_total}s\\n' https://example.com", description: 'Đo status code và tổng thời gian response.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'tls', title: 'TLS protocol probe', command: 'openssl s_client -connect example.com:443 -servername example.com -brief </dev/null', description: 'Xem TLS version, cipher và certificate peer; thay domain mẫu.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'tls', title: 'Certificate fingerprint', command: "openssl s_client -connect example.com:443 -servername example.com </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256", description: 'Lấy SHA-256 fingerprint của certificate đang serve.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'security', title: 'SSH effective config', command: 'sudo sshd -T', description: 'Xem SSH daemon config sau khi áp dụng include và default.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'security', title: 'Sudo group members', command: 'getent group sudo', description: 'Kiểm tra các account thuộc group sudo trên Debian/Ubuntu.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'security', title: 'World-writable files', command: 'sudo find /var/www -xdev -type f -perm -0002 -ls', description: 'Tìm file trong web root cho phép mọi user ghi; review trước khi sửa.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'packages', title: 'Held packages', command: 'apt-mark showhold', description: 'Xem package đang bị giữ version và không tự upgrade.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'packages', title: 'Package details', command: 'dpkg -s nginx', description: 'Xem trạng thái, version và metadata của package.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'packages', title: 'Available package versions', command: 'apt-cache madison nginx', description: 'Liệt kê version package có trong repository hiện tại.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'performance', title: 'Disk IO sample', command: 'iostat -xz 1 3', description: 'Theo dõi utilization và latency disk; cần cài `sysstat`.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'performance', title: 'Process threads', command: 'ps -eLo pid,tid,pcpu,pmem,comm --sort=-pcpu | head -n 20', description: 'Xem thread đang dùng CPU nhiều nhất.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'performance', title: 'Open file limits', command: 'ulimit -n && cat /proc/sys/fs/file-nr', description: 'So sánh limit file của shell với số file handle kernel đang dùng.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'logs', title: 'Recent error logs', command: 'sudo journalctl -p err..alert -b --no-pager', description: 'Lọc error tới alert trong boot hiện tại; log có thể chứa dữ liệu nhạy cảm.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'logs', title: 'Kernel warnings', command: 'dmesg --level=err,warn --ctime | tail -n 100', description: 'Xem kernel warning/error gần nhất; quyền có thể tùy `dmesg_restrict` và output có thể nhạy cảm.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'logs', title: 'Service logs by time', command: "sudo journalctl -u nginx --since '1 hour ago' --no-pager", description: 'Xem log Nginx trong một giờ gần nhất; không chia sẻ output chưa được lọc.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'processes', title: 'Process tree', command: 'ps -eo pid,ppid,user,stat,cmd --forest', description: 'Xem quan hệ parent/child; command line đôi khi chứa token hoặc secret.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'processes', title: 'Process by service', command: 'pgrep -a nginx', description: 'Tìm PID và command line của các process Nginx; command line có thể chứa credential.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'processes', title: 'Zombie processes', command: "ps -eo stat,pid,ppid,cmd | awk '$1 ~ /^Z/ {print}'", description: 'Tìm process zombie cần điều tra parent process.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'storage', title: 'Filesystem usage', command: 'df -hT -x tmpfs -x devtmpfs', description: 'Xem filesystem usage, bỏ qua các filesystem bộ nhớ tạm.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'storage', title: 'Inode usage', command: 'df -ih', description: 'Kiểm tra inode còn lại; full inode có thể làm app ghi file thất bại.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'storage', title: 'Mount options', command: 'findmnt -no TARGET,FSTYPE,OPTIONS /var/www', description: 'Xem filesystem type và mount options của web root.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'database', title: 'MySQL version', command: 'mysql --version', description: 'Xem client version; không kết nối hoặc thay đổi database.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'database', title: 'PostgreSQL version', command: 'psql --version', description: 'Xem client version; không kết nối hoặc thay đổi database.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'database', title: 'MySQL service status', command: 'sudo systemctl status mysql --no-pager', description: 'Xem trạng thái MySQL service trên systemd.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'git', title: 'Working tree status', command: 'git status --short', description: 'Kiểm tra file modified/untracked trước deploy hoặc rollback.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'git', title: 'Current commit', command: 'git log -1 --oneline --decorate', description: 'Xác nhận commit đang checkout trên server.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'git', title: 'Remote origin', command: 'git remote -v', description: 'Kiểm tra repository remote; URL có thể chứa credential, không paste output công khai.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'system', title: 'Thư mục hiện tại', command: 'pwd', description: 'In đường dẫn tuyệt đối của thư mục làm việc hiện tại.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'Ai đang đăng nhập', command: 'who', description: 'Xem các phiên user đang đăng nhập trên server.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'System hostname', command: 'hostname', description: 'In hostname ngắn của server.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'system', title: 'Environment hiện tại', command: 'printenv | sort', description: 'Liệt kê environment variables; có thể chứa secret, chỉ dùng trên terminal tin cậy.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'files', title: 'Liệt kê file cơ bản', command: 'ls -lah', description: 'Xem file ẩn, permission, owner, size và thời gian sửa trong thư mục hiện tại.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Liệt kê theo thời gian', command: 'ls -ltah', description: 'Đưa file mới sửa gần nhất lên đầu để điều tra thay đổi mới.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Đọc toàn bộ file', command: 'cat /etc/hostname', description: 'In nội dung file ngắn; không dùng với file lớn hoặc file có secret.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Đọc file có số dòng', command: 'nl -ba /etc/nginx/nginx.conf | less -R', description: 'Đọc config với số dòng để tiện đối chiếu lỗi; cần cài `less`, thoát bằng q.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Đọc file theo trang', command: 'less -N /var/log/nginx/error.log', description: 'Mở file lớn theo từng trang; cần cài `less`, tìm bằng / và thoát bằng q.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Đọc phần đầu file', command: 'head -n 50 /var/log/nginx/error.log', description: 'Xem 50 dòng đầu mà không tải toàn bộ file vào màn hình.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Đọc phần cuối file', command: 'tail -n 100 /var/log/nginx/error.log', description: 'Xem 100 dòng cuối của file log để bắt đầu điều tra sự cố.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Đếm dòng và dung lượng text', command: 'wc -l -c /var/log/nginx/access.log', description: 'Đếm số dòng và số byte của file log.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'files', title: 'Permission và owner', command: 'namei -l /var/www/app/dist/index.html', description: 'Trace permission của từng thư mục trên đường dẫn tới file; cần util-linux (`namei`).', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Grep không phân biệt hoa thường', command: 'grep -in "error" /var/log/nginx/error.log', description: 'Tìm error theo số dòng, không phân biệt hoa thường; không sửa file.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Grep đệ quy', command: 'grep -RIn --exclude-dir=node_modules "TODO" /var/www/app', description: 'Tìm chuỗi trong cây thư mục và bỏ qua node_modules; không chia sẻ output chưa lọc.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'text', title: 'Ripgrep theo extension', command: 'rg -n --glob "*.{conf,ini,env}" "listen|port|host" /etc /var/www', description: 'Tìm config theo nhiều extension; có thể in secret từ `.env`, cần cài ripgrep (`rg`).', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'text', title: 'Tìm file theo pattern', command: 'find /var/www -type f -name "*.conf" -print', description: 'Tìm file config theo extension trong web root.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Tìm file mới sửa', command: 'find /var/www -type f -mmin -60 -print', description: 'Tìm file được sửa trong 60 phút gần nhất; hữu ích sau deploy.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Tìm file theo size', command: 'find /var/log -type f -size +100M -ls', description: 'Tìm log file lớn hơn 100 MB trước khi xử lý disk full.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Lọc và đếm status code', command: "awk '{print $9}' /var/log/nginx/access.log | sort | uniq -c | sort -nr", description: 'Đếm HTTP status code từ access log dạng combined thông dụng.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Top IP trong access log', command: "awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -nr | head -n 20", description: 'Thống kê 20 IP xuất hiện nhiều nhất trong access log.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Xem cột trong file', command: "cut -d' ' -f1-3 /var/log/nginx/access.log | head -n 20", description: 'Lấy các cột đầu của file phân tách bằng space để kiểm tra nhanh.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'So sánh hai file', command: 'diff -u config.old.conf config.new.conf', description: 'Xem khác biệt dạng unified diff trước khi áp dụng config.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Lọc dòng không comment', command: "grep -Ev '^[[:space:]]*(#|$)' /etc/nginx/nginx.conf", description: 'Ẩn dòng trống và comment để đọc phần config đang có hiệu lực.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'logs', title: 'Follow log liên tục', command: 'tail -F /var/log/nginx/error.log', description: 'Theo dõi log kể cả khi logrotate đổi file; dừng bằng Ctrl+C.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'logs', title: 'Journal live stream', command: 'sudo journalctl -f -u nginx', description: 'Theo dõi journal realtime của một service; dừng bằng Ctrl+C.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'logs', title: 'Journal theo khoảng thời gian', command: "sudo journalctl -u nginx --since 'today' --until 'now' --no-pager", description: 'Xem log service từ đầu ngày tới hiện tại; output có thể chứa dữ liệu nhạy cảm.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'logs', title: 'Journal boot trước', command: 'sudo journalctl -b -1 -p warning..alert --no-pager', description: 'Xem warning/error của lần boot trước; cần journal persistent nếu muốn xem đầy đủ.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'logs', title: 'Lọc nhiều keyword trong log', command: 'sudo journalctl -u nginx --no-pager | grep -Ei "error|warn|fail|timeout"', description: 'Lọc các dấu hiệu lỗi phổ biến từ log service.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'logs', title: 'Log gzip cũ', command: "zgrep -Ein 'error|failed|timeout' /var/log/nginx/error.log.*.gz", description: 'Tìm keyword trong log đã rotate và nén gzip; cần gói gzip/zgrep.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'logs', title: 'Dung lượng thư mục log', command: 'sudo du -sh /var/log/* 2>/dev/null | sort -h', description: 'Tìm nhóm log đang chiếm nhiều dung lượng nhất.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'logs', title: 'Kernel log cuối cùng', command: 'sudo dmesg -T | tail -n 100', description: 'Xem 100 dòng kernel log gần nhất theo thời gian dễ đọc.', risk: 'caution', riskLabel: 'Review output' },
+  { category: 'editors', title: 'Mở file bằng nano', command: 'nano /etc/nginx/sites-available/example.conf', description: 'Mở file để chỉnh sửa thủ công; cần cài nano, thay path mẫu và review kỹ trước khi lưu.', risk: 'caution', riskLabel: 'Writes file' },
+  { category: 'editors', title: 'Mở config bằng nano với sudo', command: 'sudo nano /etc/nginx/nginx.conf', description: 'Chỉnh system config bằng quyền root; cần cài nano, backup và chạy configtest trước reload.', risk: 'caution', riskLabel: 'Writes file' },
+  { category: 'editors', title: 'Mở file bằng vi', command: 'vi /etc/hosts', description: 'Mở file trong vi; cần cài vi/vim, không lưu nếu chỉ cần đọc, thoát bằng :q.', risk: 'caution', riskLabel: 'Writes file' },
+  { category: 'text', title: 'In đoạn dòng cụ thể', command: "sed -n '80,120p' /etc/nginx/nginx.conf", description: 'Chỉ in dòng 80 tới 120; không dùng `-i` trên production nếu chưa có backup.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Xem config đã bỏ comment', command: "sed -E '/^[[:space:]]*#/d;/^[[:space:]]*$/d' /etc/nginx/nginx.conf", description: 'Lọc nhanh comment và dòng trống bằng sed ở chế độ chỉ đọc.', risk: 'safe', riskLabel: 'Read-only' },
+  { category: 'text', title: 'Sort và loại dòng trùng', command: 'sort names.txt | uniq -c | sort -nr', description: 'Đếm giá trị trùng và sắp xếp theo số lần xuất hiện.', risk: 'safe', riskLabel: 'Read-only' },
 ];
 ---
-<BaseLayout title="Lệnh Linux thường dùng" description="Tra cứu nhanh các lệnh Linux phổ biến, copy command và hiểu output.">
-<section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Lệnh nhanh</span></div><span class="eyebrow">Command reference</span><h1>Lệnh hay dùng.</h1><p>Mỗi lệnh có mô tả tác dụng và bối cảnh. Thay giá trị mẫu trước khi chạy; lệnh có `sudo` cần kiểm tra kỹ.</p></section>
-<section class="container" style="padding-bottom:4rem"><div class="callout callout-warning"><strong>Lưu ý:</strong> các lệnh bên dưới là ví dụ. Kiểm tra đường dẫn, domain, quyền và distro của bạn trước khi chạy.</div><table class="command-table"><thead><tr><th>Tác vụ</th><th>Lệnh</th><th>Ý nghĩa</th><th></th></tr></thead><tbody>{commands.map((row) => <tr><td>{row[0]}</td><td><code>{row[1]}</code></td><td>{row[2]}</td><td><button class="copy-inline" data-copy-text={row[1]} type="button">Copy</button></td></tr>)}</tbody></table></section>
-<script>
-  document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((button) => button.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(button.dataset.copyText ?? ''); button.textContent = 'Đã copy'; }
-    catch { button.textContent = 'Lỗi copy'; }
-    setTimeout(() => button.textContent = 'Copy', 1500);
-  }));
-</script>
+
+<BaseLayout title="Lệnh Linux thường dùng" description="Thư viện lệnh Linux phổ biến, có phân loại, tìm kiếm và copy command.">
+  <section class="page-heading container">
+    <div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Lệnh nhanh</span></div>
+    <span class="eyebrow">Command library</span>
+    <h1>Lệnh hay dùng.</h1>
+    <p>Chọn đúng nhóm, đọc mục đích, rồi copy command. Phần lớn lệnh chỉ quan sát hệ thống; các lệnh có thể ghi file đều được đánh dấu rõ.</p>
+  </section>
+
+  <section class="command-library container" aria-labelledby="command-library-title">
+    <div class="callout callout-warning"><strong>Trước khi chạy:</strong> thay domain, path và service mẫu; kiểm tra distro, quyền và output trước khi dùng lệnh có <code>sudo</code>.</div>
+
+    <div class="command-toolbar">
+      <div>
+        <span class="eyebrow">Browse commands</span>
+        <h2 id="command-library-title">Tra cứu theo tác vụ</h2>
+      </div>
+      <label class="command-search"><span>Tìm command</span><input type="search" placeholder="Ví dụ: port, log, docker..." data-command-search autocomplete="off" /></label>
+    </div>
+
+    <div class="command-filters" role="group" aria-label="Lọc theo danh mục">
+      {categories.map((category) => <button class="command-filter" type="button" data-command-filter={category.key} aria-pressed={category.key === 'all' ? 'true' : 'false'}>{category.label}</button>)}
+    </div>
+
+    <div class="command-results-bar"><span data-command-count>{commands.length} lệnh</span><span class="command-results-hint">Copy xong vẫn cần review output và context.</span></div>
+
+    <div class="command-grid" data-command-grid>
+      {commands.map((item) => (
+        <article class="command-card" data-command-card data-command-category={item.category} data-command-searchable={`${item.title} ${item.command} ${item.description}`}>
+          <div class="command-card-head"><span class="command-category">{categories.find((category) => category.key === item.category)?.label}</span><span class:list={["command-risk", `command-risk-${item.risk}`]}>{item.riskLabel}</span></div>
+          <h3>{item.title}</h3>
+          <p>{item.description}</p>
+          <div class="command-code"><code>{item.command}</code><button class="copy-inline" data-copy-text={item.command} type="button" aria-label={`Copy ${item.title}`}>Copy</button></div>
+        </article>
+      ))}
+    </div>
+    <div class="command-empty" data-command-empty hidden><strong>Không tìm thấy command.</strong><span>Thử từ khóa khác hoặc chuyển về danh mục “Tất cả”.</span></div>
+  </section>
+
+  <script>
+    const filters = [...document.querySelectorAll<HTMLButtonElement>('[data-command-filter]')];
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-command-card]')];
+    const search = document.querySelector<HTMLInputElement>('[data-command-search]');
+    const count = document.querySelector<HTMLElement>('[data-command-count]');
+    const empty = document.querySelector<HTMLElement>('[data-command-empty]');
+    let activeCategory = 'all';
+
+    const applyFilters = () => {
+      const query = search?.value.trim().toLocaleLowerCase('vi') ?? '';
+      let visible = 0;
+      cards.forEach((card) => {
+        const matchesCategory = activeCategory === 'all' || card.dataset.commandCategory === activeCategory;
+        const matchesSearch = !query || (card.dataset.commandSearchable ?? '').toLocaleLowerCase('vi').includes(query);
+        const show = matchesCategory && matchesSearch;
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
+      if (count) count.textContent = `${visible} lệnh`;
+      if (empty) empty.hidden = visible !== 0;
+    };
+
+    filters.forEach((filter) => filter.addEventListener('click', () => {
+      activeCategory = filter.dataset.commandFilter ?? 'all';
+      filters.forEach((item) => item.setAttribute('aria-pressed', String(item === filter)));
+      applyFilters();
+    }));
+    search?.addEventListener('input', applyFilters);
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((button) => button.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(button.dataset.copyText ?? ''); button.textContent = 'Đã copy'; button.dataset.state = 'success'; }
+      catch { button.textContent = 'Copy thủ công'; button.dataset.state = 'error'; }
+      window.setTimeout(() => { button.textContent = 'Copy'; button.dataset.state = ''; }, 1500);
+    }));
+    applyFilters();
+  </script>
 </BaseLayout>
