@@ -1,8 +1,12 @@
 <script>
   const key = 'server-playbook-theme';
-  const saved = localStorage.getItem(key);
-  if (saved) document.documentElement.dataset.theme = saved;
   const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const saved = document.documentElement.dataset.theme;
+  if (button && saved) {
+    const icon = button.querySelector('[data-theme-icon]');
+    if (icon) icon.textContent = saved === 'light' ? '☼' : '◐';
+    button.setAttribute('aria-label', saved === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng');
+  }
   button?.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;

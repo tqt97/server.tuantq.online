@@ -6,6 +6,12 @@ menuButton?.addEventListener('click', () => {
   nav?.classList.toggle('is-open', open);
 });
 
+const backToTop = document.querySelector<HTMLButtonElement>('[data-back-to-top]');
+const updateBackToTop = () => backToTop?.classList.toggle('is-visible', window.scrollY > 480);
+backToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+document.addEventListener('scroll', updateBackToTop, { passive: true });
+updateBackToTop();
+
 document.addEventListener('keydown', (event) => {
   if (event.key === '/' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) {
     event.preventDefault();

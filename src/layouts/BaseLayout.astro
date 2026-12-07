@@ -12,6 +12,10 @@ const { title, description, image, canonical } = Astro.props;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
+    <script is:inline>
+      const savedTheme = localStorage.getItem('server-playbook-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+    </script>
     <Head title={title} description={description} image={image} canonical={canonical} />
     <slot name="head" />
   </head>
@@ -20,6 +24,9 @@ const { title, description, image, canonical } = Astro.props;
     <Header />
     <ThemeToggle />
     <main id="main-content"><slot /></main>
+    <button class="back-to-top" type="button" data-back-to-top aria-label="Về đầu trang" title="Về đầu trang">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8 4-4 4 4M8 4v8" /></svg>
+    </button>
     <Footer />
     <script src="@/scripts/site.ts"></script>
   </body>
