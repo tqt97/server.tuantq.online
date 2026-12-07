@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-git clone https://github.com/tqt97/server-ops-handbook.git
+git clone https://github.com/tqt97/server.tuantq.online.git
 cd server-ops-handbook
 npm ci
 npm run dev
