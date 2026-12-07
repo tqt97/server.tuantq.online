@@ -7,7 +7,7 @@ status: "published"
 publishedAt: 2026-12-07
 updatedAt: 2026-12-07
 distro: ["Ubuntu 24.04", "Debian 12"]
-readingTime: 9
+readingTime: 12
 featured: true
 order: 4
 ---
@@ -17,6 +17,18 @@ order: 4
 - `find`: tìm file/thư mục theo tên, loại, quyền, kích thước, thời gian; có sẵn trên Linux/macOS nhưng một số option khác nhau.
 - `grep`: tìm text/regex trong file; gần như luôn có sẵn.
 - `rg` (ripgrep): tìm nhanh trong cây source code, bỏ qua `.gitignore` mặc định; cần cài package `ripgrep`.
+
+## Preflight trước khi tìm
+
+- Xác nhận thư mục đích bằng `pwd` và `ls -ld`; bắt đầu từ `/var/www/app` hoặc `/var/log/nginx`, không bắt đầu từ `/` nếu chưa có lý do.
+- Dùng account có quyền đọc tối thiểu. Thêm `sudo` chỉ cho đúng path cần đọc, vì output log/config có thể chứa credential.
+- Quote pattern và path. Không nối input người dùng trực tiếp vào một lệnh shell.
+
+```bash
+pwd
+ls -ld /var/www/app /var/log/nginx
+command -v find grep rg
+```
 
 ## Tìm file theo tên với find
 
@@ -41,6 +53,12 @@ Tìm file sửa trong 2 ngày gần đây:
 find /var/www -type f -mtime -2 -print
 ```
 
+Tìm nhưng bỏ qua thư mục build/cache để giảm IO:
+
+```bash
+find /var/www/app -path '*/node_modules' -prune -o -path '*/.git' -prune -o -type f -name '*.log' -print
+```
+
 ## Tìm nội dung bằng grep
 
 ```bash
@@ -56,6 +74,14 @@ rg -n --hidden -g '!.git/**' -g '!node_modules/**' 'TODO|FIXME' ./src
 ```
 
 `rg` hỗ trợ regex và tôn trọng ignore files; `--hidden` bao gồm file ẩn. Thêm `-g` để loại thư mục sinh tự động.
+
+Đọc log mà không in quá nhiều output:
+
+```bash
+rg -n -i --max-count 50 'error|timeout|failed' /var/log/nginx/error.log
+```
+
+`--max-count` giới hạn số dòng match trên mỗi file; giới hạn phạm vi trước khi bỏ option này trên máy có log lớn.
 
 Cài trên Ubuntu/Debian:
 
@@ -94,3 +120,13 @@ find ./path -maxdepth 2 -type f -print | head
 ```
 
 Xác nhận tool tồn tại, thử pattern trên input nhỏ, kiểm tra root path và permissions trước khi tăng phạm vi tìm kiếm.
+
+## Verify và rollback
+
+Các lệnh trong bài chỉ đọc, nên rollback là dừng lệnh đang chạy bằng `Ctrl+C` và không xóa file kết quả. Nếu lệnh được dùng làm đầu vào cho script khác, lưu pattern và root path vào review cùng output để tránh chạy lại trên phạm vi rộng hơn dự kiến.
+
+## Nguồn tham khảo
+
+- [GNU findutils manual](https://www.gnu.org/software/findutils/manual/html_mono/find.html)
+- [GNU grep manual](https://www.gnu.org/software/grep/manual/grep.html)
+- [ripgrep User Guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md)

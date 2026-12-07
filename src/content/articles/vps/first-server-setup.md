@@ -7,7 +7,7 @@ status: "published"
 publishedAt: 2026-12-07
 updatedAt: 2026-12-07
 distro: ["Ubuntu Server 24.04 LTS"]
-readingTime: 9
+readingTime: 12
 featured: true
 order: 1
 ---
@@ -17,6 +17,17 @@ order: 1
 Checklist này tạo baseline cho một VPS Ubuntu mới: xác nhận máy, cập nhật package, tạo user quản trị, kiểm tra SSH, đặt timezone và cấu hình firewall cơ bản. Thao tác nào có thể làm mất kết nối SSH đều cần làm từ phiên thứ hai và kiểm tra trước khi đóng phiên hiện tại.
 
 > **Phạm vi:** Ubuntu Server 24.04 LTS, dùng `apt` và UFW. Tên service, firewall và package manager có thể khác trên Debian/RHEL/Alpine.
+
+## Preflight recovery
+
+Trước khi đổi SSH, firewall hoặc package kernel, xác nhận bạn còn console/VNC/recovery access từ nhà cung cấp. Ghi lại public IP, SSH port, snapshot ID và người có quyền khôi phục; đây là đường lui nếu khóa nhầm SSH.
+
+```bash
+hostname -f
+ip -br address
+sudo ufw status verbose
+sudo sshd -T | grep -E '^(port|listenaddress|passwordauthentication|pubkeyauthentication) '
+```
 
 ## 1. Xác nhận hệ điều hành và tài nguyên
 
@@ -58,6 +69,15 @@ id deploy
 
 Copy SSH public key của bạn vào `/home/deploy/.ssh/authorized_keys` theo hướng dẫn an toàn, sau đó mở phiên terminal thứ hai và thử đăng nhập bằng user mới. Đừng tắt login hiện tại cho tới khi đã xác nhận đăng nhập thành công.
 
+Sau khi copy key, kiểm tra permission mà không in private key:
+
+```bash
+sudo stat -c '%A %U:%G %n' /home/deploy /home/deploy/.ssh /home/deploy/.ssh/authorized_keys
+sudo getent passwd deploy
+```
+
+Không dùng `ssh-copy-id` với private key, không commit `authorized_keys` vào repository, và không tắt password login trước khi public-key login đã được xác nhận trong phiên mới.
+
 ## 4. Xác nhận SSH port và cấu hình
 
 ```bash
@@ -89,7 +109,11 @@ Timezone chỉ điều chỉnh cách hiển thị giờ của hệ thống. Ứn
 
 Thay `22` bằng SSH port thực tế. Nếu đang dùng custom port, không chạy rule cho port 22 thay thế.
 
+> **Cảnh báo thay đổi firewall:** xác nhận SSH port thật từ `sshd -T`, security group và phiên SSH thứ hai trước khi đặt default policy.
+
 ```bash
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
 sudo ufw allow 22/tcp comment 'SSH'
 sudo ufw allow 80/tcp comment 'HTTP'
 sudo ufw allow 443/tcp comment 'HTTPS'
@@ -140,3 +164,15 @@ ip route
 ```
 
 Phân biệt lỗi DNS, default route và firewall egress trước khi sửa resolver.
+
+## Rollback
+
+- **UFW:** từ console recovery hoặc phiên SSH còn mở, xem `sudo ufw status numbered`; xóa đúng rule theo số sau khi xác nhận, hoặc tạm `sudo ufw disable` nếu cần khôi phục truy cập khẩn cấp.
+- **SSH:** giữ file config backup, chạy `sudo sshd -t` trước reload và giữ phiên hiện tại mở. Nếu mất SSH, dùng console để khôi phục file và restart `ssh`.
+- **Package/kernel:** không tự downgrade hàng loạt; dùng snapshot hoặc package version đã ghi lại, rồi verify service và reboot status.
+
+## Nguồn tham khảo
+
+- [Ubuntu Server OpenSSH documentation](https://documentation.ubuntu.com/server/how-to/security/openssh-server/)
+- [Ubuntu Server firewall documentation](https://documentation.ubuntu.com/server/how-to/security/firewalls/)
+- [Ubuntu packages documentation](https://documentation.ubuntu.com/server/explanation/software/package-management/)

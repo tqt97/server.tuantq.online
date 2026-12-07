@@ -8,26 +8,82 @@ const categories = [...new Set(articles.map((article) => article.data.category))
 ---
 <BaseLayout title="Bài viết" description="Cẩm nang Linux, VPS, Docker và web server bằng tiếng Việt.">
   <section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Bài viết</span></div><span class="eyebrow">Field notes / knowledge base</span><h1>Bài viết & hướng dẫn.</h1><p>Từ setup VPS đến lần theo lỗi production. Có bối cảnh, lệnh kiểm tra và cách phục hồi.</p></section>
-  <section class="container"><div class="page-toolbar"><input class="search-input" style="max-width:420px" type="search" placeholder="Lọc bài viết..." aria-label="Lọc bài viết" data-article-filter /><div class="filter-row"><button class="filter-chip" aria-pressed="true" data-category="all">Tất cả</button>{categories.map((category) => <button class="filter-chip" aria-pressed="false" data-category={category}>{category}</button>)}</div></div><div class="article-list" data-article-list>{articles.map((article) => <div data-article-card data-title={`${article.data.title} ${article.data.description} ${article.data.tags.join(' ')}`} data-category={article.data.category}><ArticleCard article={article} /></div>)}</div><p class="empty-state" data-article-empty hidden>Không tìm thấy bài phù hợp.</p></section>
+  <section class="container article-directory" aria-labelledby="article-directory-title">
+    <div class="article-controls">
+      <div class="article-search-row">
+        <div>
+          <span class="eyebrow">Knowledge base</span>
+          <h2 id="article-directory-title">Tra cứu theo vấn đề</h2>
+        </div>
+        <label class="article-search-field"><span>Tìm bài viết</span><input class="search-input" type="search" placeholder="Ví dụ: Docker, SSL, 502..." aria-label="Lọc bài viết" data-article-filter autocomplete="off" /></label>
+      </div>
+      <div class="command-filters article-filter-command-row" role="group" aria-label="Lọc bài viết theo danh mục"><button class="command-filter" type="button" aria-pressed="true" data-category="all">Tất cả</button>{categories.map((category) => <button class="command-filter" type="button" aria-pressed="false" data-category={category}>{category}</button>)}</div>
+    </div>
+    <div class="article-results-bar" aria-live="polite"><span data-article-count>{articles.length} bài</span><span data-article-page-label>Trang 1</span></div>
+    <div class="article-list" data-article-list>{articles.map((article) => <div data-article-card data-title={`${article.data.title} ${article.data.description} ${article.data.tags.join(' ')}`} data-category={article.data.category}><ArticleCard article={article} /></div>)}</div>
+    <p class="empty-state" data-article-empty hidden>Không tìm thấy bài phù hợp. Thử từ khóa khác hoặc chọn “Tất cả”.</p>
+    <nav class="article-pagination" data-article-pagination aria-label="Phân trang bài viết" hidden>
+      <button class="pagination-button" type="button" data-page-prev disabled>← Trước</button>
+      <div class="pagination-pages" data-page-numbers></div>
+      <button class="pagination-button" type="button" data-page-next>Tiếp →</button>
+    </nav>
+  </section>
   <script>
     const filter = document.querySelector<HTMLInputElement>('[data-article-filter]');
     const cards = [...document.querySelectorAll<HTMLElement>('[data-article-card]')];
     const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-category]')];
     const empty = document.querySelector<HTMLElement>('[data-article-empty]');
+    const count = document.querySelector<HTMLElement>('[data-article-count]');
+    const pageLabel = document.querySelector<HTMLElement>('[data-article-page-label]');
+    const pagination = document.querySelector<HTMLElement>('[data-article-pagination]');
+    const pageNumbers = document.querySelector<HTMLElement>('[data-page-numbers]');
+    const previous = document.querySelector<HTMLButtonElement>('[data-page-prev]');
+    const next = document.querySelector<HTMLButtonElement>('[data-page-next]');
+    const pageSize = 6;
     let active = 'all';
+    let currentPage = 1;
     const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi');
-    const apply = () => {
+    const matchingCards = () => {
       const query = normalize(filter?.value ?? '');
-      let visible = 0;
-      cards.forEach((card) => {
+      return cards.filter((card) => {
         const show = (active === 'all' || card.dataset.category === active) && normalize(card.dataset.title ?? '').includes(query);
-        card.hidden = !show;
-        if (show) visible++;
+        return show;
       });
-      if (empty) empty.hidden = visible > 0;
     };
-    filter?.addEventListener('input', apply);
-    chips.forEach((chip) => chip.addEventListener('click', () => { active = chip.dataset.category ?? 'all'; chips.forEach((item) => item.setAttribute('aria-pressed', String(item === chip))); apply(); }));
+
+    const render = () => {
+      const matches = matchingCards();
+      const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
+      currentPage = Math.min(currentPage, totalPages);
+      const start = (currentPage - 1) * pageSize;
+      const visibleCards = new Set(matches.slice(start, start + pageSize));
+      cards.forEach((card) => { card.hidden = !visibleCards.has(card); });
+      if (count) count.textContent = `${matches.length} bài`;
+      if (pageLabel) pageLabel.textContent = matches.length ? `Trang ${currentPage} / ${totalPages}` : 'Không có kết quả';
+      if (empty) empty.hidden = matches.length > 0;
+      if (pagination) pagination.hidden = matches.length <= pageSize;
+      if (previous) previous.disabled = currentPage === 1;
+      if (next) next.disabled = currentPage === totalPages;
+      if (pageNumbers) {
+        pageNumbers.replaceChildren();
+        for (let page = 1; page <= totalPages; page++) {
+          const button = document.createElement('button');
+          button.className = 'pagination-page';
+          button.type = 'button';
+          button.textContent = String(page);
+          button.setAttribute('aria-label', `Trang ${page}`);
+          button.setAttribute('aria-current', page === currentPage ? 'page' : 'false');
+          button.addEventListener('click', () => { currentPage = page; render(); });
+          pageNumbers.append(button);
+        }
+      }
+    };
+
+    filter?.addEventListener('input', () => { currentPage = 1; render(); });
+    chips.forEach((chip) => chip.addEventListener('click', () => { active = chip.dataset.category ?? 'all'; currentPage = 1; chips.forEach((item) => item.setAttribute('aria-pressed', String(item === chip))); render(); }));
+    previous?.addEventListener('click', () => { if (currentPage > 1) { currentPage--; render(); } });
+    next?.addEventListener('click', () => { currentPage++; render(); });
+    render();
   </script>
   <div class="container" style="padding:1rem 0 4rem"><p class="small-muted">Đang hiển thị {articles.length} bài đã xuất bản.</p></div>
 </BaseLayout>

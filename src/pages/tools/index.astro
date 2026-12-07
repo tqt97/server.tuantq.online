@@ -1,16 +1,81 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 const tools = [
-  ['Nginx Config Builder','Sinh reverse proxy, static site và WebSocket config.','/tools/nginx/'],
-  ['Docker Compose Builder','Tạo Compose file với port, volume và health check.','/tools/docker-compose/'],
-  ['Apache VirtualHost Builder','Sinh VirtualHost cho static site hoặc reverse proxy.','/tools/apache/'],
-  ['Find / Regex Tracer','Tạo command tìm file và nội dung theo regex.','/tools/command-tracer/'],
-  ['SSL / Certbot Helper','Sinh lệnh Certbot và checklist kiểm tra domain.','/tools/ssl/'],
-  ['Systemd Service Builder','Tạo unit file và lệnh enable/status cho Linux service.','/tools/systemd/'],
-  ['UFW Rule Planner','Lập allow-list firewall có cảnh báo lockout SSH.','/tools/ufw/'],
-  ['Config Checker','Checklist nginx/apache configtest và HTTP verify.','/tools/config-checker/'],
-  ['Log Triage Builder','Sinh lệnh journal, error log và service status.','/tools/log-triage/'],
-  ['Backup / Restore Builder','Tạo lệnh tar có bước kiểm tra archive và restore an toàn.','/tools/backup-restore/'],
+  { title: 'Nginx Config Builder', description: 'Sinh reverse proxy, static site và WebSocket config.', href: '/tools/nginx/', category: 'Web server' },
+  { title: 'Docker Compose Builder', description: 'Tạo Compose file với port, volume và health check.', href: '/tools/docker-compose/', category: 'Docker' },
+  { title: 'Apache VirtualHost Builder', description: 'Sinh VirtualHost cho static site hoặc reverse proxy.', href: '/tools/apache/', category: 'Web server' },
+  { title: 'Find / Regex Tracer', description: 'Tạo command tìm file và nội dung theo regex.', href: '/tools/command-tracer/', category: 'Linux' },
+  { title: 'SSL / Certbot Helper', description: 'Sinh lệnh Certbot và checklist kiểm tra domain.', href: '/tools/ssl/', category: 'Security' },
+  { title: 'Systemd Service Builder', description: 'Tạo unit file và lệnh enable/status cho Linux service.', href: '/tools/systemd/', category: 'Linux' },
+  { title: 'UFW Rule Planner', description: 'Lập allow-list firewall có cảnh báo lockout SSH.', href: '/tools/ufw/', category: 'Security' },
+  { title: 'Config Checker', description: 'Checklist nginx/apache configtest và HTTP verify.', href: '/tools/config-checker/', category: 'Web server' },
+  { title: 'Log Triage Builder', description: 'Sinh lệnh journal, error log và service status.', href: '/tools/log-triage/', category: 'Operations' },
+  { title: 'Backup / Restore Builder', description: 'Tạo lệnh tar có bước kiểm tra archive và restore an toàn.', href: '/tools/backup-restore/', category: 'Backup' },
 ];
+const categories = [...new Set(tools.map((tool) => tool.category))];
 ---
-<BaseLayout title="Công cụ" description="Các công cụ chạy trên trình duyệt để sinh cấu hình và lệnh cho Linux/VPS."><section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Công cụ</span></div><span class="eyebrow">Local-only generators</span><h1>Điền thông tin.<br />Lấy config sẵn.</h1><p>Form xử lý ngay trong trình duyệt. Không gửi giá trị lên server, không tự chạy lệnh. Hãy đọc lại output trước khi dùng.</p></section><section class="container tool-grid" style="padding-bottom:4rem">{tools.map(([title,description,href]) => <a class="tool-card" href={href}><div class="tool-card-head"><span class="tool-type">LOCAL TOOL</span><span class="tool-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h8" /><circle cx="15" cy="15" r="2" /></svg></span></div><h3>{title}</h3><p>{description}</p><div class="tool-card-footer"><span class="tool-state"><i></i> READY</span><span class="tool-arrow">Mở công cụ <span aria-hidden="true">→</span></span></div></a>)}</section></BaseLayout>
+<BaseLayout title="Công cụ" description="Các công cụ chạy trên trình duyệt để sinh cấu hình và lệnh cho Linux/VPS.">
+  <section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Công cụ</span></div><span class="eyebrow">Local-only generators</span><h1>Điền thông tin.<br />Lấy config sẵn.</h1><p>Form xử lý ngay trong trình duyệt. Không gửi giá trị lên server, không tự chạy lệnh. Hãy đọc lại output trước khi dùng.</p></section>
+  <section class="container tool-directory" aria-labelledby="tool-directory-title">
+    <div class="catalog-controls">
+      <div class="catalog-search-row">
+        <div><span class="eyebrow">Operations toolbox</span><h2 id="tool-directory-title">Chọn đúng công cụ</h2></div>
+        <label class="catalog-search-field"><span>Tìm công cụ</span><input class="search-input" type="search" placeholder="Ví dụ: nginx, backup, firewall..." aria-label="Lọc công cụ" data-tool-filter autocomplete="off" /></label>
+      </div>
+      <div class="command-filters tool-filter-command-row" role="group" aria-label="Lọc công cụ theo danh mục"><button class="command-filter" type="button" aria-pressed="true" data-tool-category="all">Tất cả</button>{categories.map((category) => <button class="command-filter" type="button" aria-pressed="false" data-tool-category={category}>{category}</button>)}</div>
+    </div>
+    <div class="catalog-results-bar" aria-live="polite"><span data-tool-count>{tools.length} công cụ</span><span data-tool-page-label>Trang 1</span></div>
+    <div class="tool-grid" data-tool-grid>{tools.map((tool) => <a class="tool-card" href={tool.href} data-tool-card data-tool-category={tool.category} data-tool-searchable={`${tool.title} ${tool.description} ${tool.category}`}><div class="tool-card-head"><span class="tool-type">{tool.category}</span><span class="tool-glyph" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 10h14M3 15h8" /><circle cx="15" cy="15" r="2" /></svg></span></div><h3>{tool.title}</h3><p>{tool.description}</p><div class="tool-card-footer"><span class="tool-state"><i></i> READY</span><span class="tool-arrow">Mở công cụ <span aria-hidden="true">→</span></span></div></a>)}</div>
+    <p class="empty-state" data-tool-empty hidden>Không tìm thấy công cụ. Thử từ khóa khác hoặc chọn “Tất cả”.</p>
+    <nav class="catalog-pagination" data-tool-pagination aria-label="Phân trang công cụ" hidden><button class="pagination-button" type="button" data-tool-prev disabled>← Trước</button><div class="pagination-pages" data-tool-pages></div><button class="pagination-button" type="button" data-tool-next>Tiếp →</button></nav>
+  </section>
+  <script>
+    const toolFilter = document.querySelector<HTMLInputElement>('[data-tool-filter]');
+    const toolCards = [...document.querySelectorAll<HTMLElement>('[data-tool-card]')];
+    const toolCategories = [...document.querySelectorAll<HTMLButtonElement>('[data-tool-category]')];
+    const toolEmpty = document.querySelector<HTMLElement>('[data-tool-empty]');
+    const toolCount = document.querySelector<HTMLElement>('[data-tool-count]');
+    const toolPageLabel = document.querySelector<HTMLElement>('[data-tool-page-label]');
+    const toolPagination = document.querySelector<HTMLElement>('[data-tool-pagination]');
+    const toolPages = document.querySelector<HTMLElement>('[data-tool-pages]');
+    const toolPrevious = document.querySelector<HTMLButtonElement>('[data-tool-prev]');
+    const toolNext = document.querySelector<HTMLButtonElement>('[data-tool-next]');
+    const toolPageSize = 6;
+    let activeToolCategory = 'all';
+    let currentToolPage = 1;
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi');
+    const matchingTools = () => {
+      const query = normalize(toolFilter?.value ?? '');
+      return toolCards.filter((card) => (activeToolCategory === 'all' || card.dataset.toolCategory === activeToolCategory) && normalize(card.dataset.toolSearchable ?? '').includes(query));
+    };
+    const renderTools = () => {
+      const matches = matchingTools();
+      const totalPages = Math.max(1, Math.ceil(matches.length / toolPageSize));
+      currentToolPage = Math.min(currentToolPage, totalPages);
+      const start = (currentToolPage - 1) * toolPageSize;
+      const visible = new Set(matches.slice(start, start + toolPageSize));
+      toolCards.forEach((card) => { card.hidden = !visible.has(card); });
+      if (toolCount) toolCount.textContent = `${matches.length} công cụ`;
+      if (toolPageLabel) toolPageLabel.textContent = matches.length ? `Trang ${currentToolPage} / ${totalPages}` : 'Không có kết quả';
+      if (toolEmpty) toolEmpty.hidden = matches.length > 0;
+      if (toolPagination) toolPagination.hidden = matches.length <= toolPageSize;
+      if (toolPrevious) toolPrevious.disabled = currentToolPage === 1;
+      if (toolNext) toolNext.disabled = currentToolPage === totalPages;
+      if (toolPages) {
+        toolPages.replaceChildren();
+        for (let page = 1; page <= totalPages; page++) {
+          const button = document.createElement('button');
+          button.className = 'pagination-page'; button.type = 'button'; button.textContent = String(page);
+          button.setAttribute('aria-label', `Trang ${page}`); button.setAttribute('aria-current', page === currentToolPage ? 'page' : 'false');
+          button.addEventListener('click', () => { currentToolPage = page; renderTools(); });
+          toolPages.append(button);
+        }
+      }
+    };
+    toolFilter?.addEventListener('input', () => { currentToolPage = 1; renderTools(); });
+    toolCategories.forEach((category) => category.addEventListener('click', () => { activeToolCategory = category.dataset.toolCategory ?? 'all'; currentToolPage = 1; toolCategories.forEach((item) => item.setAttribute('aria-pressed', String(item === category))); renderTools(); }));
+    toolPrevious?.addEventListener('click', () => { if (currentToolPage > 1) { currentToolPage--; renderTools(); } });
+    toolNext?.addEventListener('click', () => { currentToolPage++; renderTools(); });
+    renderTools();
+  </script>
+</BaseLayout>

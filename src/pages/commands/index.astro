@@ -177,14 +177,14 @@ const commands = [
         <span class="eyebrow">Browse commands</span>
         <h2 id="command-library-title">Tra cứu theo tác vụ</h2>
       </div>
-      <label class="command-search"><span>Tìm command</span><input type="search" placeholder="Ví dụ: port, log, docker..." data-command-search autocomplete="off" /></label>
+      <label class="command-search"><span>Tìm command</span><input class="search-input" type="search" placeholder="Ví dụ: port, log, docker..." data-command-search autocomplete="off" /></label>
     </div>
 
     <div class="command-filters" role="group" aria-label="Lọc theo danh mục">
       {categories.map((category) => <button class="command-filter" type="button" data-command-filter={category.key} aria-pressed={category.key === 'all' ? 'true' : 'false'}>{category.label}</button>)}
     </div>
 
-    <div class="command-results-bar"><span data-command-count>{commands.length} lệnh</span><span class="command-results-hint">Copy xong vẫn cần review output và context.</span></div>
+    <div class="command-results-bar" aria-live="polite"><span data-command-count>{commands.length} lệnh</span><span data-command-page-label>Trang 1</span><span class="command-results-hint">Copy xong vẫn cần review output và context.</span></div>
 
     <div class="command-grid" data-command-grid>
       {commands.map((item) => (
@@ -197,6 +197,7 @@ const commands = [
       ))}
     </div>
     <div class="command-empty" data-command-empty hidden><strong>Không tìm thấy command.</strong><span>Thử từ khóa khác hoặc chuyển về danh mục “Tất cả”.</span></div>
+    <nav class="catalog-pagination" data-command-pagination aria-label="Phân trang command" hidden><button class="pagination-button" type="button" data-command-prev disabled>← Trước</button><div class="pagination-pages" data-command-pages></div><button class="pagination-button" type="button" data-command-next>Tiếp →</button></nav>
   </section>
 
   <script>
@@ -204,34 +205,64 @@ const commands = [
     const cards = [...document.querySelectorAll<HTMLElement>('[data-command-card]')];
     const search = document.querySelector<HTMLInputElement>('[data-command-search]');
     const count = document.querySelector<HTMLElement>('[data-command-count]');
+    const pageLabel = document.querySelector<HTMLElement>('[data-command-page-label]');
     const empty = document.querySelector<HTMLElement>('[data-command-empty]');
+    const pagination = document.querySelector<HTMLElement>('[data-command-pagination]');
+    const pageNumbers = document.querySelector<HTMLElement>('[data-command-pages]');
+    const previous = document.querySelector<HTMLButtonElement>('[data-command-prev]');
+    const next = document.querySelector<HTMLButtonElement>('[data-command-next]');
+    const pageSize = 12;
     let activeCategory = 'all';
+    let currentPage = 1;
 
-    const applyFilters = () => {
+    const matchingCommands = () => {
       const query = search?.value.trim().toLocaleLowerCase('vi') ?? '';
-      let visible = 0;
-      cards.forEach((card) => {
+      return cards.filter((card) => {
         const matchesCategory = activeCategory === 'all' || card.dataset.commandCategory === activeCategory;
         const matchesSearch = !query || (card.dataset.commandSearchable ?? '').toLocaleLowerCase('vi').includes(query);
-        const show = matchesCategory && matchesSearch;
-        card.hidden = !show;
-        if (show) visible += 1;
+        return matchesCategory && matchesSearch;
       });
-      if (count) count.textContent = `${visible} lệnh`;
-      if (empty) empty.hidden = visible !== 0;
+    };
+
+    const renderCommands = () => {
+      const matches = matchingCommands();
+      const totalPages = Math.max(1, Math.ceil(matches.length / pageSize));
+      currentPage = Math.min(currentPage, totalPages);
+      const start = (currentPage - 1) * pageSize;
+      const visibleCards = new Set(matches.slice(start, start + pageSize));
+      cards.forEach((card) => { card.hidden = !visibleCards.has(card); });
+      if (count) count.textContent = `${matches.length} lệnh`;
+      if (pageLabel) pageLabel.textContent = matches.length ? `Trang ${currentPage} / ${totalPages}` : 'Không có kết quả';
+      if (empty) empty.hidden = matches.length !== 0;
+      if (pagination) pagination.hidden = matches.length <= pageSize;
+      if (previous) previous.disabled = currentPage === 1;
+      if (next) next.disabled = currentPage === totalPages;
+      if (pageNumbers) {
+        pageNumbers.replaceChildren();
+        for (let page = 1; page <= totalPages; page++) {
+          const button = document.createElement('button');
+          button.className = 'pagination-page'; button.type = 'button'; button.textContent = String(page);
+          button.setAttribute('aria-label', `Trang ${page}`); button.setAttribute('aria-current', page === currentPage ? 'page' : 'false');
+          button.addEventListener('click', () => { currentPage = page; renderCommands(); });
+          pageNumbers.append(button);
+        }
+      }
     };
 
     filters.forEach((filter) => filter.addEventListener('click', () => {
       activeCategory = filter.dataset.commandFilter ?? 'all';
+      currentPage = 1;
       filters.forEach((item) => item.setAttribute('aria-pressed', String(item === filter)));
-      applyFilters();
+      renderCommands();
     }));
-    search?.addEventListener('input', applyFilters);
+    search?.addEventListener('input', () => { currentPage = 1; renderCommands(); });
+    previous?.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderCommands(); } });
+    next?.addEventListener('click', () => { currentPage++; renderCommands(); });
     document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((button) => button.addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(button.dataset.copyText ?? ''); button.textContent = 'Đã copy'; button.dataset.state = 'success'; }
       catch { button.textContent = 'Copy thủ công'; button.dataset.state = 'error'; }
       window.setTimeout(() => { button.textContent = 'Copy'; button.dataset.state = ''; }, 1500);
     }));
-    applyFilters();
+    renderCommands();
   </script>
 </BaseLayout>
