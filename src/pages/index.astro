@@ -1,0 +1,27 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import { getCollection } from 'astro:content';
+import { byNewest, isPublished } from '@/lib/content';
+import { categories } from '@/lib/site';
+const articles = (await getCollection('articles', isPublished)).sort(byNewest);
+const featured = articles.filter((article) => article.data.featured).slice(0, 3);
+const latest = (featured.length ? featured : articles).slice(0, 3);
+---
+<BaseLayout>
+  <section class="hero"><div class="container hero-grid"><div>
+    <span class="eyebrow">Tài liệu vận hành · Việt ngữ</span>
+    <h1>Vận hành server.<br /><em>Hiểu tận gốc.</em></h1>
+    <p class="hero-lede">Cẩm nang Linux, VPS, Docker và triển khai web — giải thích rõ từng lệnh, cách kiểm tra kết quả và hướng xử lý khi có lỗi.</p>
+    <div class="hero-actions"><a class="button button-primary" href="/articles/">Khám phá bài viết <span>↗</span></a><a class="button button-secondary" href="/tools/">Mở công cụ <span>⌘</span></a></div>
+  </div><div class="hero-terminal" aria-label="Ví dụ lệnh kiểm tra server"><div class="terminal-bar"><i class="terminal-dot"></i><i class="terminal-dot"></i><i class="terminal-dot"></i><span class="terminal-title">vps · bash</span></div><div class="terminal-content"><p class="term-comment"># kiểm tra nhanh máy chủ</p><p><span class="term-prompt">tuan@server:~$</span> <span class="term-command">uptime</span></p><p class="term-success">09:42:18 up 38 days, 2 users, load average: 0.12</p><p><span class="term-prompt">tuan@server:~$</span> <span class="term-command">df -h /</span></p><p class="term-success">/dev/vda1  39G  12G  25G  33% /</p><p><span class="term-prompt">tuan@server:~$</span> <span class="terminal-cursor"></span></p></div></div></div></section>
+  <section class="section"><div class="container"><div class="section-head"><div><span class="eyebrow">Tra cứu nhanh</span><h2>Công cụ cho việc thật</h2></div><a class="text-link" href="/tools/">Tất cả công cụ ↗</a></div><div class="tool-grid">
+    <a class="tool-card" href="/tools/nginx/"><span class="tool-number">TOOL_01</span><h3>Nginx Config Builder</h3><p>Tạo reverse proxy, static site hoặc cấu hình WebSocket theo domain và port của bạn.</p><span class="tool-arrow">Mở builder →</span></a>
+    <a class="tool-card" href="/tools/docker-compose/"><span class="tool-number">TOOL_02</span><h3>Docker Compose</h3><p>Sinh file Compose cơ bản với port, volume, restart policy và health check.</p><span class="tool-arrow">Mở builder →</span></a>
+    <a class="tool-card" href="/tools/apache/"><span class="tool-number">TOOL_03</span><h3>Apache VirtualHost</h3><p>Tạo cấu hình domain cho static site hoặc ứng dụng chạy phía sau proxy.</p><span class="tool-arrow">Mở builder →</span></a>
+    <a class="tool-card" href="/tools/command-tracer/"><span class="tool-number">TOOL_04</span><h3>Find / Regex Tracer</h3><p>Lắp lệnh tìm file, dò nội dung và regex mà không phải nhớ mọi option.</p><span class="tool-arrow">Mở builder →</span></a>
+  </div></div></section>
+  <section class="section"><div class="container"><div class="section-head"><div><span class="eyebrow">Bắt đầu từ đâu</span><h2>Đi theo luồng triển khai</h2></div><p>Từ VPS mới đến web chạy HTTPS, mỗi bước đều có lệnh kiểm tra trước khi sang bước tiếp theo.</p></div><div class="category-grid">{categories.map((category) => <a class="category-card" href={category.href}><span>{category.icon} / 05</span><h3>{category.name}</h3><p>{category.description}</p></a>)}</div></div></section>
+  <section class="section"><div class="container"><div class="section-head"><div><span class="eyebrow">Knowledge base</span><h2>Bài viết nổi bật</h2></div><a class="text-link" href="/articles/">Xem toàn bộ bài viết ↗</a></div><div class="article-grid">{latest.map((article) => <ArticleCard article={article} />)}</div></div></section>
+  <section class="section"><div class="container"><div class="split-panel"><div class="split-panel-copy"><span class="eyebrow">Nguyên tắc của playbook</span><h2>Không chỉ copy lệnh.<br />Biết nó làm gì.</h2><p>Mỗi hướng dẫn ghi rõ môi trường, quyền cần thiết, file bị thay đổi, cách xác minh và phương án quay lui. Lệnh sinh ra luôn để bạn xem lại trước khi chạy.</p><a class="text-link" href="/about/">Xem cách biên soạn ↗</a></div><div class="split-panel-code"><p><span class="term-comment"># trước khi reload nginx</span></p><p><span class="term-prompt">$</span> sudo nginx -t</p><p><span class="term-success">nginx: configuration file test is successful</span></p><p><span class="term-comment"># sau đó mới reload</span></p><p><span class="term-prompt">$</span> sudo systemctl reload nginx</p></div></div></div></section>
+</BaseLayout>

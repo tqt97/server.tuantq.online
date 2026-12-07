@@ -1,0 +1,35 @@
+<div class="search-panel"><label class="field"><span class="mono-label">Tìm trong handbook</span><input class="search-input" type="search" placeholder="Ví dụ: nginx, docker logs, tìm file..." data-search-input autocomplete="off" /></label><div class="search-results" data-search-results aria-live="polite"></div><p class="validation-message" data-search-status></p></div>
+<script>
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const results = document.querySelector<HTMLElement>('[data-search-results]');
+  const status = document.querySelector<HTMLElement>('[data-search-status]');
+  let index: Array<{title:string;description:string;category:string;tags:string[];href:string;body:string}> = [];
+  const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi');
+  const render = (query: string) => {
+    if (!results || !status) return;
+    const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
+    if (!terms.length) { results.replaceChildren(); status.textContent = 'Tìm theo tiêu đề, nội dung, danh mục hoặc tag.'; return; }
+    const found = index.map((item) => {
+      const haystack = normalize([item.title,item.description,item.category,...item.tags,item.body].join(' '));
+      const score = terms.reduce((sum, term) => sum + (haystack.includes(term) ? 1 : 0), 0);
+      return { item, score };
+    }).filter((row) => row.score === terms.length).sort((a,b) => b.score-a.score).slice(0, 20);
+    results.replaceChildren();
+    for (const {item} of found) {
+      const link = document.createElement('a'); link.className = 'search-result'; link.href = item.href;
+      const kicker = document.createElement('span'); kicker.className = 'result-kicker'; kicker.textContent = `${item.category} · ${item.tags.map((tag)=>`#${tag}`).join(' ')}`;
+      const heading = document.createElement('h2'); heading.textContent = item.title;
+      const description = document.createElement('p'); description.textContent = item.description;
+      link.append(kicker, heading, description); results.append(link);
+    }
+    status.textContent = found.length ? `Tìm thấy ${found.length} kết quả.` : 'Chưa tìm thấy bài phù hợp.';
+  };
+  try {
+    const data = await fetch('/search-index.json').then((r) => r.json());
+    index = data;
+    input?.addEventListener('input', () => render(input.value));
+    const params = new URLSearchParams(location.search);
+    const initial = params.get('q') ?? '';
+    if (input) { input.value = initial; render(initial); }
+  } catch { if (status) status.textContent = 'Không tải được chỉ mục tìm kiếm. Vui lòng tải lại trang.'; }
+</script>

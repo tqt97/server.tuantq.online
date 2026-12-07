@@ -1,0 +1,26 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+const commands = [
+  ['Kiểm tra distro','cat /etc/os-release','Xem tên và phiên bản hệ điều hành.'],
+  ['Kiểm tra listening ports','sudo ss -lntup','Liệt kê TCP/UDP ports đang lắng nghe và process sở hữu.'],
+  ['Tìm file theo tên','find /var/www -type f -iname "*.log"','Tìm file log không phân biệt hoa thường trong một thư mục.'],
+  ['Tìm chuỗi trong file','rg -n --hidden "ERROR" /var/log/myapp','Tìm chuỗi và in số dòng; cần cài ripgrep (`rg`).'],
+  ['Theo dõi service','sudo journalctl -u nginx -f','Theo dõi log Nginx mới theo thời gian thực.'],
+  ['Dung lượng filesystem','df -hT','Xem dung lượng, filesystem type và mount point.'],
+  ['Dung lượng thư mục','sudo du -xhd1 /var 2>/dev/null | sort -h','Tìm thư mục lớn cấp một; cú pháp `du` có thể khác giữa GNU/BSD.'],
+  ['Container đang chạy','docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"','Hiển thị tên, trạng thái và ports container.'],
+  ['Kiểm tra DNS','dig +short example.com A','Tra cứu IPv4; thay domain của bạn.'],
+  ['Kiểm tra HTTP headers','curl -sSI https://example.com','Xem status và headers; không tải body.'],
+];
+---
+<BaseLayout title="Lệnh Linux thường dùng" description="Tra cứu nhanh các lệnh Linux phổ biến, copy command và hiểu output.">
+<section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Lệnh nhanh</span></div><span class="eyebrow">Command reference</span><h1>Lệnh hay dùng.</h1><p>Mỗi lệnh có mô tả tác dụng và bối cảnh. Thay giá trị mẫu trước khi chạy; lệnh có `sudo` cần kiểm tra kỹ.</p></section>
+<section class="container" style="padding-bottom:4rem"><div class="callout callout-warning"><strong>Lưu ý:</strong> các lệnh bên dưới là ví dụ. Kiểm tra đường dẫn, domain, quyền và distro của bạn trước khi chạy.</div><table class="command-table"><thead><tr><th>Tác vụ</th><th>Lệnh</th><th>Ý nghĩa</th><th></th></tr></thead><tbody>{commands.map((row) => <tr><td>{row[0]}</td><td><code>{row[1]}</code></td><td>{row[2]}</td><td><button class="copy-inline" data-copy-text={row[1]} type="button">Copy</button></td></tr>)}</tbody></table></section>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((button) => button.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(button.dataset.copyText ?? ''); button.textContent = 'Đã copy'; }
+    catch { button.textContent = 'Lỗi copy'; }
+    setTimeout(() => button.textContent = 'Copy', 1500);
+  }));
+</script>
+</BaseLayout>

@@ -1,0 +1,37 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import ArticleEnhancements from '@/components/ArticleEnhancements.astro';
+import CopyButtons from '@/components/CopyButtons.astro';
+import { getCollection, render } from 'astro:content';
+import { articleUrl, byNewest, formatDate, isPublished } from '@/lib/content';
+export async function getStaticPaths() {
+  const all = (await getCollection('articles', isPublished)).sort(byNewest);
+  return all.map((article) => ({ params: { slug: article.id }, props: { article, all } }));
+}
+const { article, all } = Astro.props;
+const { Content } = await render(article);
+const currentIndex = all.findIndex((item) => item.id === article.id);
+const previous = all[currentIndex - 1];
+const next = all[currentIndex + 1];
+const related = all.filter((item) => item.id !== article.id && (item.data.category === article.data.category || item.data.tags.some((tag: string) => article.data.tags.includes(tag)))).slice(0, 2);
+const canonical = new URL(articleUrl(article), 'https://server.tuantq.online').toString();
+const plainWords = (article.body ?? '').split(/\s+/).filter(Boolean).length;
+const readingTime = article.data.readingTime ?? Math.max(1, Math.ceil(plainWords / 220));
+---
+<BaseLayout title={article.data.title} description={article.data.description} canonical={canonical}>
+  <div class="reading-progress" data-reading-progress></div>
+  <div class="narrow article-layout"><article class="article-main">
+    <div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/articles/">Bài viết</a><span>/</span><span>{article.data.category}</span></div>
+    <span class="eyebrow" style="margin-top:1.3rem">{article.data.category}</span>
+    <h1 class="article-title">{article.data.title}</h1>
+    <p class="article-description">{article.data.description}</p>
+    <div class="article-byline"><span>Cập nhật {formatDate(article.data.updatedAt ?? article.data.publishedAt)}</span><span>{readingTime} phút đọc</span>{article.data.distro.length > 0 && <span>Test: {article.data.distro.join(' · ')}</span>}</div>
+    <div class="prose" data-article-content><Content /></div>
+    <ArticleEnhancements /><CopyButtons />
+    <div class="article-end"><div class="tag-list">{article.data.tags.map((tag: string) => <a class="tag" href={`/articles/tag/${encodeURIComponent(tag)}/`}>#{tag}</a>)}</div>
+      <div class="article-pagination">{previous ? <a href={articleUrl(previous)}><small>← BÀI TRƯỚC</small><strong>{previous.data.title}</strong></a> : <span></span>}{next ? <a href={articleUrl(next)}><small>BÀI TIẾP THEO →</small><strong>{next.data.title}</strong></a> : <span></span>}</div>
+    </div>
+  </article><aside class="toc-panel" aria-label="Mục lục bài viết"><h2>Trong bài này</h2><ul data-toc-list><li class="small-muted">Đang tạo mục lục…</li></ul></aside></div>
+  {related.length > 0 && <section class="section"><div class="narrow"><div class="section-head"><div><span class="eyebrow">Tiếp tục đọc</span><h2>Bài liên quan</h2></div></div><div class="related-grid">{related.map((item) => <ArticleCard article={item} compact />)}</div></div></section>}
+</BaseLayout>

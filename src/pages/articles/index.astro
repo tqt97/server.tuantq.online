@@ -1,0 +1,33 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import { getCollection } from 'astro:content';
+import { byNewest, isPublished } from '@/lib/content';
+const articles = (await getCollection('articles', isPublished)).sort(byNewest);
+const categories = [...new Set(articles.map((article) => article.data.category))].sort();
+---
+<BaseLayout title="Bài viết" description="Cẩm nang Linux, VPS, Docker và web server bằng tiếng Việt.">
+  <section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Bài viết</span></div><span class="eyebrow">Field notes / knowledge base</span><h1>Bài viết & hướng dẫn.</h1><p>Từ setup VPS đến lần theo lỗi production. Có bối cảnh, lệnh kiểm tra và cách phục hồi.</p></section>
+  <section class="container"><div class="page-toolbar"><input class="search-input" style="max-width:420px" type="search" placeholder="Lọc bài viết..." aria-label="Lọc bài viết" data-article-filter /><div class="filter-row"><button class="filter-chip" aria-pressed="true" data-category="all">Tất cả</button>{categories.map((category) => <button class="filter-chip" aria-pressed="false" data-category={category}>{category}</button>)}</div></div><div class="article-list" data-article-list>{articles.map((article) => <div data-article-card data-title={`${article.data.title} ${article.data.description} ${article.data.tags.join(' ')}`} data-category={article.data.category}><ArticleCard article={article} /></div>)}</div><p class="empty-state" data-article-empty hidden>Không tìm thấy bài phù hợp.</p></section>
+  <script>
+    const filter = document.querySelector<HTMLInputElement>('[data-article-filter]');
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-article-card]')];
+    const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-category]')];
+    const empty = document.querySelector<HTMLElement>('[data-article-empty]');
+    let active = 'all';
+    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi');
+    const apply = () => {
+      const query = normalize(filter?.value ?? '');
+      let visible = 0;
+      cards.forEach((card) => {
+        const show = (active === 'all' || card.dataset.category === active) && normalize(card.dataset.title ?? '').includes(query);
+        card.hidden = !show;
+        if (show) visible++;
+      });
+      if (empty) empty.hidden = visible > 0;
+    };
+    filter?.addEventListener('input', apply);
+    chips.forEach((chip) => chip.addEventListener('click', () => { active = chip.dataset.category ?? 'all'; chips.forEach((item) => item.setAttribute('aria-pressed', String(item === chip))); apply(); }));
+  </script>
+  <div class="container" style="padding:1rem 0 4rem"><p class="small-muted">Đang hiển thị {articles.length} bài đã xuất bản.</p></div>
+</BaseLayout>

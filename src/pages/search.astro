@@ -1,0 +1,8 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SearchBox from '@/components/SearchBox.astro';
+---
+<BaseLayout title="Tìm kiếm" description="Tìm bài viết, lệnh và hướng dẫn trong TuanTQ Server Playbook.">
+  <section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><span>Tìm kiếm</span></div><span class="eyebrow">Search index</span><h1>Tìm đúng thứ cần.</h1><p>Tra cứu bài viết theo nội dung, danh mục và tags. Gõ dấu hoặc không dấu đều được.</p></section>
+  <section class="container"><SearchBox /></section>
+</BaseLayout>
