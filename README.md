@@ -3,7 +3,7 @@
 Cẩm nang tiếng Việt về Linux, VPS, command line, Docker và triển khai web. Website được pre-render thành HTML tĩnh bằng Astro; bài viết là Markdown trong Git; các generator chạy trong trình duyệt và không gửi input lên server.
 
 **Production URL:** `https://server.tuantq.online`  
-**Repository:** `tqt97/server-ops-handbook`
+**Repository:** `tqt97/server.tuantq.online`
 
 ## Điểm nổi bật
 
@@ -23,8 +23,8 @@ Cẩm nang tiếng Việt về Linux, VPS, command line, Docker và triển khai
 ## Chạy local
 
 ```bash
-git clone https://github.com/tqt97/server-ops-handbook.git
-cd server-ops-handbook
+git clone https://github.com/tqt97/server.tuantq.online.git
+cd server.tuantq.online
 npm ci
 npm run dev
 ```
