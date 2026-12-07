@@ -1,0 +1,36 @@
+<script>
+  const article = document.querySelector('[data-article-content]');
+  if (article) {
+    const headings = [...article.querySelectorAll('h2, h3')];
+    const toc = document.querySelector<HTMLElement>('[data-toc-list]');
+    if (toc && headings.length) {
+      toc.replaceChildren();
+      for (const heading of headings) {
+        const item = document.createElement('li');
+        item.className = `toc-${heading.tagName.toLowerCase()}`;
+        const link = document.createElement('a');
+        link.href = `#${encodeURIComponent(heading.id)}`;
+        link.textContent = heading.textContent ?? '';
+        item.append(link);
+        toc.append(item);
+      }
+      const links = [...toc.querySelectorAll('a')];
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          links.forEach((link) => link.classList.toggle('is-active', link.hash === `#${entry.target.id}`));
+        });
+      }, { rootMargin: '0px 0px -72% 0px' });
+      headings.forEach((heading) => observer.observe(heading));
+    }
+    const progress = document.querySelector<HTMLElement>('[data-reading-progress]');
+    const updateProgress = () => {
+      if (!progress) return;
+      const rect = article.getBoundingClientRect();
+      const total = article.scrollHeight - window.innerHeight;
+      const read = Math.min(Math.max(-rect.top, 0), Math.max(total, 1));
+      progress.style.transform = `scaleX(${read / Math.max(total, 1)})`;
+    };
+    document.addEventListener('scroll', updateProgress, { passive: true });
+  }
+</script>

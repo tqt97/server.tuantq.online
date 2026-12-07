@@ -1,0 +1,26 @@
+---
+import Head from '@/components/Head.astro';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import ThemeToggle from '@/components/ThemeToggle.astro';
+import '@/styles/global.css';
+const { title, description, image, canonical } = Astro.props;
+---
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <Head title={title} description={description} image={image} canonical={canonical} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Bỏ qua điều hướng</a>
+    <Header />
+    <ThemeToggle />
+    <main id="main-content"><slot /></main>
+    <Footer />
+    <script src="@/scripts/site.ts"></script>
+  </body>
+</html>

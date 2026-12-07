@@ -1,0 +1,10 @@
+---
+import { articleUrl, formatDate } from '@/lib/content';
+const { article, compact = false } = Astro.props;
+---
+<article class:list={['article-card', compact && 'article-card-compact']}>
+  <div class="article-meta"><span class="eyebrow">{article.data.category}</span><time datetime={article.data.updatedAt?.toISOString() ?? article.data.publishedAt?.toISOString()}>{formatDate(article.data.updatedAt ?? article.data.publishedAt)}</time></div>
+  <h3><a href={articleUrl(article)}>{article.data.title}</a></h3>
+  <p>{article.data.description}</p>
+  <div class="card-bottom"><div class="tag-list">{article.data.tags.slice(0, 3).map((tag: string) => <span class="tag">#{tag}</span>)}</div><a class="text-link" href={articleUrl(article)}>Đọc bài <span aria-hidden="true">↗</span></a></div>
+</article>

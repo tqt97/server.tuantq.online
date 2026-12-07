@@ -1,0 +1,29 @@
+<script>
+  const copyText = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  document.querySelectorAll('pre').forEach((pre) => {
+    if (pre.querySelector('[data-copy-code]')) return;
+    pre.classList.add('code-frame');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy-code-button';
+    button.textContent = 'Copy';
+    button.setAttribute('data-copy-code', '');
+    button.setAttribute('aria-label', 'Copy nội dung code');
+    button.addEventListener('click', async () => {
+      const code = pre.querySelector('code');
+      const ok = await copyText(code?.textContent ?? pre.textContent ?? '');
+      button.textContent = ok ? 'Đã copy' : 'Không copy được';
+      button.dataset.state = ok ? 'success' : 'error';
+      window.setTimeout(() => { button.textContent = 'Copy'; delete button.dataset.state; }, 1800);
+    });
+    pre.append(button);
+  });
+</script>
