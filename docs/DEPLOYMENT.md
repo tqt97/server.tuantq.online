@@ -89,7 +89,7 @@ sudo certbot renew --dry-run
 For a simple manual deployment:
 
 ```bash
-cd /var/www/server-ops-handbook
+cd /var/www/server.tuantq.online
 git pull --ff-only
 npm ci
 npm run validate:content
