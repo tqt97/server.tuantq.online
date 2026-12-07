@@ -13,3 +13,4 @@ main{min-height:70vh}.container{width:min(1160px,calc(100% - 3rem));margin-inlin
 
 /* Keep the article reader wide enough for its content and TOC rail. */
 .narrow{width:min(1040px,calc(100% - 3rem))}
+.static-options{border:1px solid var(--line);border-radius:.55rem;padding:.7rem .8rem;margin:1rem 0 0}.static-options legend{padding:0 .35rem;color:var(--muted);font: .62rem var(--mono);text-transform:uppercase;letter-spacing:.08em}.static-options .field-check{margin:.65rem 0}.static-options code{font:.9em var(--mono);color:var(--accent)}

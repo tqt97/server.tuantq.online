@@ -16,16 +16,16 @@ sudo ufw status verbose
 Install a supported Node.js LTS version (Node 22.12+ at project baseline), Git and Nginx using official sources for your distro. Then:
 
 ```bash
-sudo mkdir -p /var/www/server-ops-handbook
-sudo chown "$USER":"$USER" /var/www/server-ops-handbook
-git clone https://github.com/tqt97/server.tuantq.online.git /var/www/server-ops-handbook
-cd /var/www/server-ops-handbook
+sudo mkdir -p /var/www/server.tuantq.online
+sudo chown "$USER":"$USER" /var/www/server.tuantq.online
+git clone https://github.com/tqt97/server.tuantq.online.git /var/www/server.tuantq.online
+cd /var/www/server.tuantq.online
 npm ci
 npm run validate:content
 npm run build
 ```
 
-The result should be `/var/www/server-ops-handbook/dist/`.
+The result should be `/var/www/server.tuantq.online/dist/`.
 
 ## 3. Nginx site file
 
@@ -37,7 +37,7 @@ server {
     listen [::]:80;
     server_name server.tuantq.online;
 
-    root /var/www/server-ops-handbook/dist;
+    root /var/www/server.tuantq.online/dist;
     index index.html;
 
     location / {
