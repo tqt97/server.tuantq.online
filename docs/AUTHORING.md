@@ -4,7 +4,7 @@
 
 ```bash
 git clone https://github.com/tqt97/server.tuantq.online.git
-cd server-ops-handbook
+cd server.tuantq.online
 npm ci
 npm run dev
 ```

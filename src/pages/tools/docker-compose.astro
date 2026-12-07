@@ -28,7 +28,7 @@ const requirements = [
       <label class="field-check"><input data-field="readonly" type="checkbox" checked /> Mount read-only</label>
       <p class="validation-message" data-error role="status"></p>
       <div class="form-actions"><button class="button button-secondary" data-reset type="button">Reset</button></div>
-      <div class="tool-note"><strong>Network:</strong> host port bind vào <code>127.0.0.1</code>. Health check chỉ bật khi image có sẵn công cụ và endpoint tương ứng. <code>depends_on</code> được sinh dạng comment để file standalone vẫn hợp lệ; thêm service thật rồi bỏ comment và chạy lại <code>docker compose config</code>.</div>
+      <div class="tool-note"><strong>Network:</strong> host port bind vào <code>127.0.0.1</code>. Health check chỉ bật khi image có sẵn công cụ và endpoint tương ứng. Khi nhập <code>depends_on</code>, output sinh dependency thật; phải khai báo các service đó trong cùng Compose file rồi chạy <code>docker compose config</code>.</div>
     </section>
     <section class="output-panel"><span class="eyebrow">Preview</span><h2>docker-compose.yml</h2><div class="output-code"><code data-output></code></div><div class="output-actions"><button class="button button-primary" data-copy type="button">Copy</button><button class="button button-secondary" data-download type="button">Tải YAML</button></div><p class="validation-message" data-feedback aria-live="polite"></p></section>
   </div>

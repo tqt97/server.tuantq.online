@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleCard from '@/components/ArticleCard.astro';
+import ArticleCatalogPagination from '@/components/ArticleCatalogPagination.astro';
 import { getCollection } from 'astro:content';
 import { byNewest, isPublished } from '@/lib/content';
 export async function getStaticPaths() {
@@ -12,4 +13,4 @@ const { category } = Astro.props;
 const all = await getCollection('articles', isPublished);
 const articles = all.filter((article) => article.data.category === category).sort(byNewest);
 ---
-<BaseLayout title={category} description={`Bài viết trong danh mục ${category}.`}><section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/articles/">Bài viết</a><span>/</span><span>{category}</span></div><span class="eyebrow">Category</span><h1>{category}.</h1><p>{articles.length} bài hướng dẫn.</p></section><section class="container article-list">{articles.map((article) => <ArticleCard article={article} />)}</section></BaseLayout>
+<BaseLayout title={category} description={`Bài viết trong danh mục ${category}.`}><section class="page-heading container"><div class="breadcrumbs"><a href="/">Trang chủ</a><span>/</span><a href="/articles/">Bài viết</a><span>/</span><span>{category}</span></div><span class="eyebrow">Category</span><h1>{category}.</h1><p>{articles.length} bài hướng dẫn.</p></section><section class="container article-list" data-catalog>{articles.map((article) => <div data-catalog-card><ArticleCard article={article} /></div>)}</section><ArticleCatalogPagination label="bài viết" /></BaseLayout>

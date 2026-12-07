@@ -1,0 +1,41 @@
+---
+const { label = 'bài', pageSize = 6 } = Astro.props as { label?: string; pageSize?: number };
+---
+<nav class="article-pagination" data-catalog-pagination aria-label={`Phân trang ${label}`} hidden>
+  <button class="pagination-button" type="button" data-catalog-prev disabled>← Trước</button>
+  <div class="pagination-pages" data-catalog-pages></div>
+  <button class="pagination-button" type="button" data-catalog-next>Tiếp →</button>
+</nav>
+<script define:vars={{ pageSize }}>
+  const catalog = document.querySelector<HTMLElement>('[data-catalog]');
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-catalog-card]')];
+  const pagination = document.querySelector<HTMLElement>('[data-catalog-pagination]');
+  const pages = document.querySelector<HTMLElement>('[data-catalog-pages]');
+  const previous = document.querySelector<HTMLButtonElement>('[data-catalog-prev]');
+  const next = document.querySelector<HTMLButtonElement>('[data-catalog-next]');
+  let currentPage = 1;
+  const render = () => {
+    const totalPages = Math.max(1, Math.ceil(cards.length / pageSize));
+    currentPage = Math.min(currentPage, totalPages);
+    const visible = new Set(cards.slice((currentPage - 1) * pageSize, currentPage * pageSize));
+    cards.forEach((card) => { card.hidden = !visible.has(card); });
+    if (pagination) pagination.hidden = cards.length <= pageSize;
+    if (previous) previous.disabled = currentPage === 1;
+    if (next) next.disabled = currentPage === totalPages;
+    if (pages) {
+      pages.replaceChildren();
+      for (let page = 1; page <= totalPages; page += 1) {
+        const button = document.createElement('button');
+        button.className = 'pagination-page'; button.type = 'button'; button.textContent = String(page);
+        button.setAttribute('aria-label', `Trang ${page}`); button.setAttribute('aria-current', page === currentPage ? 'page' : 'false');
+        button.addEventListener('click', () => { currentPage = page; render(); });
+        pages.append(button);
+      }
+    }
+  };
+  if (catalog) {
+    previous?.addEventListener('click', () => { if (currentPage > 1) { currentPage -= 1; render(); } });
+    next?.addEventListener('click', () => { if (currentPage < Math.ceil(cards.length / pageSize)) { currentPage += 1; render(); } });
+    render();
+  }
+</script>

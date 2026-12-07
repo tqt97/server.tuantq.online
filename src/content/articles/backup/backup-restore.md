@@ -98,7 +98,7 @@ ssh backupuser@backup.example 'cd /srv/backups/example && sha256sum -c checksums
 
 Không đặt password trong command line. Dùng SSH key/agent hoặc cơ chế credential của storage, đồng thời hạn chế quyền destination chỉ ghi/đọc đúng prefix backup.
 
-## Test restore cô lập
+## Test restore cô lập và verify
 
 Restore test phải chạy trên VM/container/database riêng, không trỏ nhầm production. Kiểm tra archive trước:
 

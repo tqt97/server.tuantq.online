@@ -46,10 +46,13 @@ Draft bị loại khỏi danh sách, trang public, search index, sitemap và RSS
 ```bash
 npm run validate:content
 npm run build
+npm run test:browser
 npm run preview
 ```
 
 Output tĩnh nằm trong `dist/`. Thư mục này được Nginx phục vụ trực tiếp.
+
+`npm run test:browser` chạy smoke test trên Chromium sau khi build; cần cài browser bằng `npx playwright install chromium` một lần trên máy author.
 
 ## Deploy lên VPS
 

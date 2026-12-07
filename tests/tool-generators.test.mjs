@@ -9,6 +9,7 @@ import {
   generateFindCommand,
   generateLogTriage,
   generateNginxStatic,
+  generateNginxPhpFpm,
   generateSystemd,
   generateUfw,
   isValidIPv4,
@@ -52,11 +53,28 @@ test('static server profiles include optional production protections', () => {
   assert.doesNotMatch(apache, /<VirtualHost \*:80>\n\s+Listen/);
 });
 
+test('shared generators reject control characters at the contract boundary', () => {
+  assert.throws(() => generateNginxStatic({ domain: 'example.com\nadd_header X-Test yes;' }), /ký tự điều khiển|domain/i);
+  assert.throws(() => generateApache({ domain: 'example.com\nServerName evil.example' }), /ký tự điều khiển|domain/i);
+});
+
+test('Nginx PHP-FPM profile points to the configured socket', () => {
+  const output = generateNginxPhpFpm({ domain: 'example.com', root: '/var/www/example', phpSocket: '/run/php/php8.3-fpm.sock' });
+  assert.match(output, /fastcgi_pass unix:\/run\/php\/php8\.3-fpm\.sock/);
+  assert.match(output, /try_files \$uri =404/);
+});
+
+test('Apache PHP-FPM profile uses proxy_fcgi handler', () => {
+  const output = generateApache({ mode: 'php-fpm', domain: 'example.com', root: '/var/www/example', phpSocket: '/run/php/php8.3-fpm.sock' });
+  assert.match(output, /proxy:unix:\/run\/php\/php8\.3-fpm\.sock\|fcgi:\/\/localhost/);
+});
+
 test('compose output supports named volume, env, network, dependency and HTTP healthcheck', () => {
   const output = generateCompose({ volumeType: 'named', volume: 'app_data', mount: '/data', envFile: '.env', network: 'edge', dependsOn: 'db, redis', healthMode: 'http' });
   assert.match(output, /app_data:\/data:ro/);
   assert.match(output, /env_file:/);
-  assert.match(output, /# depends_on:/);
+  assert.match(output, /depends_on:\n      - db\n      - redis/);
+  assert.throws(() => generateCompose({ dependsOn: 'db\n  bad' }), /ký tự điều khiển|depends_on/i);
   assert.match(output, /healthcheck:/);
   assert.match(output, /networks:/);
 });
@@ -69,5 +87,10 @@ test('operations generators remain copyable and scoped', () => {
   assert.match(generateConfigCheck({ domain: 'example.com' }), /curl -I 'http:\/\/example\.com'/);
   assert.match(generateLogTriage({ service: 'nginx', pattern: 'upstream' }), /grep -i/);
   assert.doesNotMatch(generateLogTriage({ service: 'php8.3-fpm' }), /nginx\/error\.log/);
+  const backup = generateBackup({ archive: '/var/backups/app.tar.gz', retentionDays: '14', remote: 'backup@backup.example:/srv/backups/app/' });
+  assert.match(backup, /sha256sum/);
+  assert.match(backup, /-mtime \+14/);
+  assert.match(backup, /rsync -a --protect-args/);
   assert.match(generateBackup({ mode: 'restore', archive: '/tmp/app.tar.gz' }), /--keep-old-files/);
+  assert.throws(() => generateBackup({ source: '/var/www/app', archive: '/var/www/app/backup.tar.gz' }), /bên trong source/i);
 });

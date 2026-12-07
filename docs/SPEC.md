@@ -2,7 +2,7 @@
 
 ## Product
 
-**TuanTQ Server Playbook** is a Vietnamese static handbook for Linux, VPS operations, Docker, web servers and deployment. Domain: `server.tuantq.online`; repository: `server-ops-handbook`.
+**TuanTQ Server Playbook** is a Vietnamese static handbook for Linux, VPS operations, Docker, web servers and deployment. Domain: `server.tuantq.online`; repository: `tqt97/server.tuantq.online`.
 
 ## Goals
 

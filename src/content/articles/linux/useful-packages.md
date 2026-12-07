@@ -81,6 +81,10 @@ dpkg -s jq
 
 Chỉ thực hiện `apt remove` sau khi xác nhận package không còn cần cho ứng dụng hoặc runbook. Với production, ghi lại package/version và tạo snapshot hoặc rollback plan trước thay đổi.
 
+## Lỗi thường gặp và rollback
+
+Nếu package không có trong repository, kiểm tra distro và repository trước khi thêm nguồn ngoài. Khi một package gây lỗi, giữ phiên SSH hiện tại, xem lịch sử APT và khôi phục package/version đã biết thay vì chạy `autoremove` hàng loạt.
+
 ## Nguồn tham khảo
 
 - [Debian Administrator's Handbook — package management](https://www.debian.org/doc/manuals/debian-handbook/sect.package-management.en.html)

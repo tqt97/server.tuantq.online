@@ -13,6 +13,8 @@
 3. Back up `/etc/letsencrypt/` securely; private keys must remain private and permissions restrictive.
 4. Keep at least one known-good site release.
 5. Export DNS records/settings from the DNS provider if available.
+6. For file archives, create and verify a SHA-256 sidecar checksum, then sync both files to storage outside the VPS.
+7. Apply retention by listing candidates first; delete only after reviewing the exact paths and confirming the restore drill is current.
 
 Do not commit TLS private keys, Certbot state, `.env`, SSH keys or server backups to this repository.
 
@@ -23,6 +25,7 @@ Do not commit TLS private keys, Certbot state, `.env`, SSH keys or server backup
 3. Restore Nginx config, run `nginx -t`, and reload.
 4. Restore Certbot state with correct ownership/permissions or reissue certificate after DNS/ports are ready.
 5. Check homepage, article route, search index, sitemap, RSS, and TLS renewal dry-run.
+6. Verify the archive checksum before extraction and restore into a new directory/release first. Promote it atomically only after the artifact checks pass.
 
 ## Recovery through Git
 

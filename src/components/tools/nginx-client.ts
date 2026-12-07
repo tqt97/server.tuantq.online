@@ -1,4 +1,4 @@
-import { generateNginxProxy, generateNginxStatic, isValidDomain, isValidIPv4, isValidPort, isSafeToken } from '@/lib/tool-generators.mjs';
+import { generateNginxPhpFpm, generateNginxProxy, generateNginxStatic, isValidDomain, isValidIPv4, isValidPort, isSafeToken } from '@/lib/tool-generators.mjs';
 
 const form = document.querySelector<HTMLElement>('[data-generator]');
 if (form) {
@@ -9,6 +9,7 @@ if (form) {
   const fields = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-field]')];
   const mode = form.querySelector<HTMLSelectElement>('[data-field="mode"]');
   const staticOptions = form.querySelector<HTMLElement>('[data-static-options]');
+  const phpSocketField = form.querySelector<HTMLElement>('[data-php-socket-field]');
   const values = () => Object.fromEntries(fields.map((field) => [field.dataset.field!, field instanceof HTMLInputElement && field.type === 'checkbox' ? String(field.checked) : field.value.trim()]));
   const validUpstream = (value: string) => isValidDomain(value) || isValidIPv4(value);
   const render = () => {
@@ -18,18 +19,24 @@ if (form) {
     else if (v.mode === 'proxy' && v.upstream && !validUpstream(v.upstream)) issue = 'Upstream host không hợp lệ.';
     else if (v.mode === 'proxy' && v.port && !isValidPort(v.port)) issue = 'Port phải nằm trong khoảng 1–65535.';
     else if (v.bodySize && !/^\d+[kKmMgG]?$/.test(v.bodySize)) issue = 'Max body size dùng dạng số + đơn vị, ví dụ 5m hoặc 128k.';
-    else if (v.mode === 'static' && (!v.root?.startsWith('/') || v.root.includes('..') || !/^\/[a-zA-Z0-9_./-]+$/.test(v.root))) issue = 'Web root phải là absolute path đơn giản, không có khoảng trắng hoặc ..';
+    else if ((v.mode === 'static' || v.mode === 'php-fpm') && (!v.root?.startsWith('/') || v.root.includes('..') || !/^\/[a-zA-Z0-9_./-]+$/.test(v.root))) issue = 'Web root phải là absolute path đơn giản, không có khoảng trắng hoặc ..';
+    else if (v.mode === 'php-fpm' && (!v.phpSocket?.startsWith('/') || v.phpSocket.includes('..') || !/^\/[a-zA-Z0-9_./-]+$/.test(v.phpSocket))) issue = 'PHP-FPM socket phải là absolute path đơn giản.';
     else if (Object.values(v).some((value) => !isSafeToken(value))) issue = 'Input không được chứa xuống dòng hoặc ký tự điều khiển.';
     if (error) error.textContent = issue;
     const code = v.mode === 'static'
       ? generateNginxStatic({ domain: v.domain || 'app.example.com', root: v.root || '/var/www/app/dist', ipv6: v.ipv6 === 'true', assetCache: v.assetCache === 'true', blockHidden: v.blockHidden === 'true' })
+      : v.mode === 'php-fpm'
+        ? generateNginxPhpFpm({ domain: v.domain || 'app.example.com', root: v.root || '/var/www/app', phpSocket: v.phpSocket || '/run/php/php8.3-fpm.sock', ipv6: v.ipv6 === 'true' })
       : generateNginxProxy({ domain: v.domain || 'app.example.com', upstream: v.upstream || '127.0.0.1', port: v.port || '3000', bodySize: v.bodySize || '5m', websocket: v.websocket === 'true' });
     if (output) output.textContent = issue ? '# Sửa input để xem cấu hình.' : code;
   };
   const syncMode = () => {
     const isStatic = mode?.value === 'static';
-    staticOptions?.toggleAttribute('hidden', !isStatic);
-    staticOptions?.querySelectorAll<HTMLInputElement>('input').forEach((input) => { input.disabled = !isStatic; });
+    const isPhp = mode?.value === 'php-fpm';
+    staticOptions?.toggleAttribute('hidden', !(isStatic || isPhp));
+    phpSocketField?.toggleAttribute('hidden', !isPhp);
+    staticOptions?.querySelectorAll<HTMLInputElement>('input').forEach((input) => { input.disabled = !(isStatic || isPhp); });
+    if (phpSocketField) phpSocketField.querySelector('input')?.toggleAttribute('disabled', !isPhp);
   };
   fields.forEach((field) => field.addEventListener('input', render));
   mode?.addEventListener('input', syncMode);
